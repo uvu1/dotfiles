@@ -3,9 +3,14 @@ return {
     "nvim-mini/mini.pairs",
     event = "InsertEnter",
     config = function()
-      require("mini.pairs").setup()
+      local pairs = require("mini.pairs")
+      pairs.setup()
+      local angle_brackets = { rust = true, typescript = true, typescriptreact = true }
+      vim.keymap.set("i", ">", function()
+        return angle_brackets[vim.bo.filetype] and pairs.close("<>", "..") or ">"
+      end, { expr = true, replace_keycodes = false })
       vim.keymap.set("i", "<CR>", function()
-        return require("mini.pairs").cr()
+        return pairs.cr()
       end, { expr = true, replace_keycodes = true })
     end,
   },
