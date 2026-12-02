@@ -257,6 +257,12 @@ in
 
   home.file = {
     ".wakatime/wakatime-cli-${pkgs.stdenv.hostPlatform.go.GOOS}-${pkgs.stdenv.hostPlatform.go.GOARCH}".source = wakatimeCliLink;
+    # API キーは 1Password から読む。vault_cmd はシェルを通らず PATH も呼び出し元
+    # 次第なので絶対パスで書く。WSL は Windows 側の op.exe を使う。
+    ".wakatime.cfg".text = ''
+      [settings]
+      api_key_vault_cmd = ${if wsl then wslCommands."op.exe" else "${unstable._1password-cli}/bin/op"} read op://Private/Wakatime/credential
+    '';
   } // lib.optionalAttrs pkgs.stdenv.isLinux {
     # 非NixOSのArchではNixのpodmanが/etc/containers/policy.jsonを持たない。
     ".config/containers/policy.json".text = ''
