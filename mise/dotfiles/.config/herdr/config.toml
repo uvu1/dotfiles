@@ -27,7 +27,8 @@ split_horizontal = "prefix+minus"
 # 一覧からペインやエージェントを選んで飛ぶ。
 goto = "prefix+space"
 
-# prefix+c は下の copy-last-output に使うので t にする。
+settings = "prefix+c"
+
 # WezTerm の Ctrl+数字は Herdr の既定の prefix+数字に対応する（wezterm/keybinds.lua）。
 new_tab = ["prefix+t", "ctrl+shift+t"]
 close_tab = ["prefix+shift+x", "ctrl+shift+w"]
@@ -48,10 +49,18 @@ copy_mode = ["prefix+v", "ctrl+shift+x"]
 
 # 直前のコマンドの出力をコピーする。
 [[keys.command]]
-key = "prefix+c"
+key = "prefix+y"
 type = "shell"
 command = "~/.config/herdr/scripts/copy-last-output.sh"
 description = "copy last command output"
+
+[[keys.command]]
+key = "prefix+s"
+type = "popup"
+command = "python3 ~/.config/herdr/scripts/swap-pane.py"
+description = "swap panes in the current tab"
+width = "80%"
+height = "80%"
 
 # ghq のリポジトリを選んで workspace として開く。
 # 既定の goto (prefix+g) は上で prefix+space に移してある。

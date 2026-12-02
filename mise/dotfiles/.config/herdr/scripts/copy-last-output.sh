@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 直前のコマンドの出力をクリップボードへコピーする（herdr の [[keys.command]] prefix+c）。
+# 直前のコマンドの出力をクリップボードへコピーする（herdr の [[keys.command]] prefix+y）。
 #
 # starship のプロンプトが「空行 / 情報行 / ❯ 行」で固定なことを利用して範囲を割り出す。
 # 記号と行の形の出所は starship.toml の format / add_newline / [character] なので、
