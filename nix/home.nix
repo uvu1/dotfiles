@@ -100,6 +100,7 @@ let
     unstable.starship
     unstable.tmux
     unstable.tree-sitter
+    unstable.wakatime-cli
     unstable.yq-go
     unstable.yubikey-manager
     unstable.zoxide
@@ -156,6 +157,16 @@ let
     esac
     printf '%s\n' 'Usage: wslview <http(s) URL>' >&2
     exit 2
+  '';
+  # Codex / OpenCode の WakaTime プラグインは PATH を見ず ~/.wakatime の固定名を使い、
+  # --version が GitHub の最新版と違うと上書きダウンロードする。<local-build> を
+  # 返すと更新確認を省くので、flake.lock で固定した版をそのまま使わせる。
+  wakatimeCliLink = pkgs.writeShellScript "wakatime-cli" ''
+    if [ "$#" -eq 1 ] && [ "$1" = --version ]; then
+      echo '<local-build>'
+      exit 0
+    fi
+    exec ${unstable.wakatime-cli}/bin/wakatime-cli "$@"
   '';
   # 非 NixOS の WSL に、Nix 管理の CCID ドライバーと pcscd を接続する。
   # uaccess はログイン seat のない WSL では使えないため、所有者を明示する。
@@ -244,7 +255,9 @@ in
     wslYkmanSetup
   ];
 
-  home.file = lib.optionalAttrs pkgs.stdenv.isLinux {
+  home.file = {
+    ".wakatime/wakatime-cli-${pkgs.stdenv.hostPlatform.go.GOOS}-${pkgs.stdenv.hostPlatform.go.GOARCH}".source = wakatimeCliLink;
+  } // lib.optionalAttrs pkgs.stdenv.isLinux {
     # 非NixOSのArchではNixのpodmanが/etc/containers/policy.jsonを持たない。
     ".config/containers/policy.json".text = ''
       { "default": [ { "type": "insecureAcceptAnything" } ] }

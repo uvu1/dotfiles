@@ -21,6 +21,8 @@
 # 管理するものだけをファイル単位で置く。
 "~/.config/herdr/config.toml" = { source = "dotfiles/.config/herdr/config.toml", mode = "symlink" }
 "~/.config/herdr/scripts" = { source = "dotfiles/.config/herdr/scripts", mode = "symlink" }
+# opencode は ~/.config/opencode に状態を書き込むので、設定ファイルだけを置く。
+"~/.config/opencode/opencode.json" = { source = "dotfiles/.config/opencode/opencode.json", mode = "symlink" }
 "~/.config/sheldon" = { source = "dotfiles/.config/sheldon", mode = "symlink" }
 "~/.config/starship.toml" = { source = "dotfiles/.config/starship.toml", mode = "symlink" }
 "~/.config/tmux/tmux.conf" = { source = "dotfiles/.config/tmux/tmux.conf", mode = "symlink" }

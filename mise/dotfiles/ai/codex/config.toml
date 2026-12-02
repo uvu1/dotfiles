@@ -20,3 +20,9 @@ tui.status_line = [
   "five-hour-limit",
 ]
 tui.status_line_use_colors = true
+
+# WakaTime で作業時間を計る。宣言だけでは取得されないので、各マシンで一度
+# `codex plugin marketplace upgrade && codex plugin add codex-cli-wakatime@wakatime` を実行する。
+marketplaces.wakatime.source_type = "git"
+marketplaces.wakatime.source = "https://github.com/wakatime/codex-cli-wakatime.git"
+plugins."codex-cli-wakatime@wakatime".enabled = true
