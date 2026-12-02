@@ -168,6 +168,30 @@ let
     fi
     exec ${unstable.wakatime-cli}/bin/wakatime-cli "$@"
   '';
+  # WakaTime の API キーを 1Password から読む vault_cmd。wakatime-cli は vault_cmd を
+  # 2 秒で打ち切るが、WSL の op.exe read は約 3 秒かかり、Windows 版 op はキャッシュも
+  # 持たない。取得したキーを権限 600 で保存して返し、未取得なら切り離したプロセスで
+  # op を待って保存する（その回は失敗し、次回から通る）。キーを替えたらキャッシュを消す。
+  wakatimeApiKey = pkgs.writeShellScript "wakatime-api-key" ''
+    export PATH=${lib.makeBinPath [ pkgs.coreutils pkgs.findutils ]}:$PATH
+    cache="''${XDG_CACHE_HOME:-$HOME/.cache}/wakatime/api_key"
+    if [ -s "$cache" ]; then
+      exec cat "$cache"
+    fi
+    umask 077
+    mkdir -p "''${cache%/*}"
+    # 同時に呼ばれても op は 1 回だけ動かす。中断で残ったロックは 1 分で捨てる。
+    lock="$cache.lock"
+    find "$lock" -maxdepth 0 -mmin +1 -exec rmdir {} + 2>/dev/null
+    mkdir "$lock" 2>/dev/null || exit 1
+    nohup sh -c '
+      "$1" read --account PQALIUYA7BCFTBUHNZG2INYVYM op://Private/Wakatime/credential >"$2.tmp" &&
+        mv "$2.tmp" "$2"
+      rm -f "$2.tmp"
+      rmdir "$3"
+    ' sh ${if wsl then wslCommands."op.exe" else "${unstable._1password-cli}/bin/op"} "$cache" "$lock" >/dev/null 2>&1 &
+    exit 1
+  '';
   # 非 NixOS の WSL に、Nix 管理の CCID ドライバーと pcscd を接続する。
   # uaccess はログイン seat のない WSL では使えないため、所有者を明示する。
   wslYkmanRules = pkgs.writeText "70-wsl-ykman.rules" ''
@@ -257,11 +281,9 @@ in
 
   home.file = {
     ".wakatime/wakatime-cli-${pkgs.stdenv.hostPlatform.go.GOOS}-${pkgs.stdenv.hostPlatform.go.GOARCH}".source = wakatimeCliLink;
-    # API キーは 1Password から読む。vault_cmd はシェルを通らず PATH も呼び出し元
-    # 次第なので絶対パスで書く。WSL は Windows 側の op.exe を使う。
     ".wakatime.cfg".text = ''
       [settings]
-      api_key_vault_cmd = ${if wsl then wslCommands."op.exe" else "${unstable._1password-cli}/bin/op"} read op://Private/Wakatime/credential
+      api_key_vault_cmd = ${wakatimeApiKey}
     '';
   } // lib.optionalAttrs pkgs.stdenv.isLinux {
     # 非NixOSのArchではNixのpodmanが/etc/containers/policy.jsonを持たない。
