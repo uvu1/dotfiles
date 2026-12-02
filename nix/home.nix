@@ -104,6 +104,8 @@ let
     unstable.zoxide
   ] ++ lib.optionals wsl [
     unstable.wsl2-ssh-agent
+  ] ++ lib.optionals (pkgs.stdenv.isLinux && !wsl) [
+    wslviewLink
   ];
 
   # プロジェクト外のファイル向けフォールバック。プロジェクトが mise.toml /
@@ -136,6 +138,24 @@ let
     "winget.exe" = "${winHome}/AppData/Local/Microsoft/WindowsApps/winget.exe";
     "op.exe" = "${winHome}/AppData/Local/Microsoft/WinGet/Links/op.exe";
   };
+  # dev で CLI が指定した URL を Herdr のクライアント側で開けるようにする。
+  wslviewLink = pkgs.writeShellScriptBin "wslview" ''
+    case "''${1:-}" in
+      *[[:space:][:cntrl:]]*) ;;
+      http://?*|https://?*)
+        if [ "$#" -eq 1 ]; then
+          if [ -t 1 ]; then
+            printf '\033]8;;%s\033\\%s\033]8;;\033\\\n' "$1" "$1"
+          else
+            printf '%s\n' "$1"
+          fi
+          exit "$?"
+        fi
+        ;;
+    esac
+    printf '%s\n' 'Usage: wslview <http(s) URL>' >&2
+    exit 2
+  '';
   # 非 NixOS の WSL に、Nix 管理の CCID ドライバーと pcscd を接続する。
   # uaccess はログイン seat のない WSL では使えないため、所有者を明示する。
   wslYkmanRules = pkgs.writeText "70-wsl-ykman.rules" ''
@@ -232,6 +252,24 @@ in
       unqualified-search-registries = ["docker.io"]
     '';
   } // lib.optionalAttrs wsl ({
+    # Herdr の Ctrl+クリックは Linux クライアントで xdg-open を呼ぶ。
+    ".local/bin/xdg-open" = {
+      executable = true;
+      text = ''
+        #!/bin/sh
+        if [ "$#" -ne 1 ]; then
+          printf '%s\n' 'Usage: xdg-open <http(s) URL>' >&2
+          exit 2
+        fi
+        printf '%s' "$1" | "${wslCommands."powershell.exe"}" -NoProfile -NonInteractive -Command '
+          $ErrorActionPreference = "Stop"
+          $url = [Console]::In.ReadToEnd()
+          if ($url -cnotmatch "\Ahttps?://[^\s\p{Cc}]+\z") { exit 2 }
+          Start-Process -FilePath $url
+        '
+      '';
+    };
+
     # WSLの日本語文字化け対策。programs.zsh 未使用で hm-session-vars.sh が
     # 読まれないため、zshが最初に読む .zshenv でロケールを明示する。
     # en_US.UTF-8 は Nix パッチ済み glibc しか LOCALE_ARCHIVE から解決できず、
@@ -243,6 +281,7 @@ in
     ".zshenv".text = ''
       export LOCALE_ARCHIVE="${pkgs.glibcLocales}/lib/locale/locale-archive"
       export LANG=C.UTF-8
+      export BROWSER=wslview
     '';
   } // pkgs.lib.mapAttrs' (name: target:
     pkgs.lib.nameValuePair ".local/bin/${name}" {
