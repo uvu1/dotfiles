@@ -302,6 +302,20 @@ return {
         desc = "Find config files",
       },
 
+      {
+        "<leader>tt",
+        function()
+          Snacks.terminal.toggle({ "tmux" }, {
+            win = {
+              position = "bottom",
+              height = 0.2,
+              wo = { winhighlight = "" },
+            },
+          })
+        end,
+        desc = "Toggle tmux terminal",
+      },
+
       -- lazygit.nvim の置き換え。カラースキーム連携と nvim-remote による編集連携は
       -- snacks 側が自動設定する。
       {
@@ -309,7 +323,6 @@ return {
         function()
           require("snacks").lazygit.open()
         end,
-        mode = { "n", "t" },
         desc = "Toggle lazygit",
       },
     },

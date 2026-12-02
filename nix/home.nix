@@ -98,6 +98,7 @@ let
     unstable.openssh
     unstable.ripgrep
     unstable.starship
+    unstable.tmux
     unstable.tree-sitter
     unstable.yq-go
     unstable.yubikey-manager

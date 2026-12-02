@@ -23,6 +23,7 @@
 "~/.config/herdr/scripts" = { source = "dotfiles/.config/herdr/scripts", mode = "symlink" }
 "~/.config/sheldon" = { source = "dotfiles/.config/sheldon", mode = "symlink" }
 "~/.config/starship.toml" = { source = "dotfiles/.config/starship.toml", mode = "symlink" }
+"~/.config/tmux/tmux.conf" = { source = "dotfiles/.config/tmux/tmux.conf", mode = "symlink" }
 "~/.config/zsh" = { source = "dotfiles/.config/zsh", mode = "symlink" }
 "~/.zshrc" = { source = "dotfiles/.zshrc", mode = "symlink" }
 "~/.ssh/config.shared" = { source = "dotfiles/.ssh/config.shared", mode = "symlink" }
