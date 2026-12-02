@@ -54,6 +54,8 @@ vim.opt.smartcase = true
 
 vim.opt.splitbelow = true
 vim.opt.splitright = true
+-- 各ウィンドウのステータス行の余白に、ドラッグできる水平境界を表示する。
+vim.opt.fillchars:append({ stl = "─", stlnc = "─" })
 
 -- 下部に端末やタスク一覧が開いても本文のスクロール位置をずらさない。
 vim.opt.splitkeep = "screen"
