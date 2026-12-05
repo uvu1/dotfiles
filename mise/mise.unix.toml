@@ -9,7 +9,7 @@
 "~/.claude/CLAUDE.md" = { source = "dotfiles/ai/claude/CLAUDE.md", mode = "symlink" }
 "~/.claude/settings.json" = { source = "dotfiles/ai/claude/settings.json", mode = "symlink" }
 "~/.claude/skills" = { source = "dotfiles/ai/skills/claude", mode = "symlink-each" }
-"~/.claude/statusline.sh" = { source = "dotfiles/ai/claude/statusline.sh", mode = "symlink" }
+"~/.config/ccstatusline/settings.json" = { source = "dotfiles/ai/claude/ccstatusline.json", mode = "symlink" }
 # herdr の integration。herdr integration install は ~/.claude/settings.json（repo への symlink）に
 # 絶対パスを書き込むため使わず、herdr が生成する hook script を取り込んで配る。
 "~/.claude/hooks/herdr-agent-state.sh" = { source = "dotfiles/ai/claude/hooks/herdr-agent-state.sh", mode = "symlink" }

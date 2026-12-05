@@ -65,7 +65,7 @@
   },
   "statusLine": {
     "type": "command",
-    "command": "~/.claude/statusline.sh",
+    "command": "ccstatusline",
     "refreshInterval": 30
   },
   "effortLevel": "xhigh",

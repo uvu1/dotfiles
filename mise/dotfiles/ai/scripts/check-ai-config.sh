@@ -13,7 +13,7 @@ required_paths=(
   "$ai_dir/codex/config.toml"
   "$ai_dir/claude/CLAUDE.md"
   "$ai_dir/claude/settings.json"
-  "$ai_dir/claude/statusline.sh"
+  "$ai_dir/claude/ccstatusline.json"
   "$ai_dir/claude/hooks/herdr-agent-state.sh"
   "$ai_dir/codex/herdr-agent-state.sh"
   "$ai_dir/codex/hooks.json"
@@ -35,8 +35,8 @@ for path in "${required_paths[@]}"; do
   fi
 done
 
-jq empty "$ai_dir/claude/settings.json" "$ai_dir/codex/hooks.json"
-for script in "$ai_dir/claude/statusline.sh" "$ai_dir/claude/hooks/herdr-agent-state.sh" "$ai_dir/codex/herdr-agent-state.sh"; do
+jq empty "$ai_dir/claude/ccstatusline.json" "$ai_dir/claude/settings.json" "$ai_dir/codex/hooks.json"
+for script in "$ai_dir/claude/hooks/herdr-agent-state.sh" "$ai_dir/codex/herdr-agent-state.sh"; do
   sh -n "$script"
 done
 
