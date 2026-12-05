@@ -76,7 +76,6 @@ let
     unstable.tree-sitter
     unstable.wakatime-cli
     unstable.yq-go
-    unstable.yubikey-manager
     unstable.zoxide
   ] ++ lib.optionals wsl [
     unstable.wsl2-ssh-agent
@@ -110,7 +109,6 @@ let
     "powershell.exe" = "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe";
     "sudo.exe" = "/mnt/c/Windows/System32/sudo.exe";
     "wsl.exe" = "/mnt/c/Windows/System32/wsl.exe";
-    "usbipd.exe" = "/mnt/c/Program Files/usbipd-win/usbipd.exe";
     "winget.exe" = "${winHome}/AppData/Local/Microsoft/WindowsApps/winget.exe";
     "op.exe" = "${winHome}/AppData/Local/Microsoft/WinGet/Links/op.exe";
   };
@@ -166,71 +164,7 @@ let
     ' sh ${if wsl then wslCommands."op.exe" else "${unstable._1password-cli}/bin/op"} "$cache" "$lock" >/dev/null 2>&1 &
     exit 1
   '';
-  # 非 NixOS の WSL に、Nix 管理の CCID ドライバーと pcscd を接続する。
-  # uaccess はログイン seat のない WSL では使えないため、所有者を明示する。
-  wslYkmanRules = pkgs.writeText "70-wsl-ykman.rules" ''
-    SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="1050", OWNER="${config.home.username}", MODE="0600"
-    KERNEL=="hidraw*", ATTRS{idVendor}=="1050", OWNER="${config.home.username}", MODE="0600"
-  '';
-  wslYkmanService = pkgs.writeText "wsl-ykman-pcscd.service" ''
-    [Unit]
-    Description=PC/SC for YubiKey on WSL (Nix managed)
-    After=systemd-udevd.service
-    Conflicts=pcscd.service pcscd.socket
 
-    [Service]
-    Type=simple
-    RuntimeDirectory=pcscd
-    Environment=PCSCLITE_HP_DROPDIR=${unstable.ccid}/pcsc/drivers
-    ExecStart=${unstable.pcsclite}/bin/pcscd --foreground --config ${pkgs.writeText "wsl-ykman-reader.conf" ""}
-    Restart=on-failure
-
-    [Install]
-    WantedBy=multi-user.target
-  '';
-  wslYkmanSetup = pkgs.writeShellApplication {
-    name = "wsl-ykman-setup";
-    runtimeInputs = [ pkgs.coreutils pkgs.diffutils ];
-    text = ''
-      if [ "$#" -gt 1 ] || { [ "$#" -eq 1 ] && [ "$1" != --dry-run ]; }; then
-        echo "Usage: wsl-ykman-setup [--dry-run]" >&2
-        exit 2
-      fi
-      service=/etc/systemd/system/wsl-ykman-pcscd.service
-      rules=/etc/udev/rules.d/70-wsl-ykman.rules
-      changed=false
-      for target in "$service" "$rules"; do
-        if [ -L "$target" ]; then
-          echo "Refusing to replace symlink: $target" >&2
-          exit 1
-        fi
-      done
-      if ! cmp -s ${wslYkmanService} "$service" || ! cmp -s ${wslYkmanRules} "$rules"; then
-        changed=true
-      fi
-      if [ "$#" -eq 1 ]; then
-        echo "Would install/update pcscd service and YubiKey udev rules: $changed"
-        echo "Would enable and start wsl-ykman-pcscd.service"
-        exit 0
-      fi
-      if systemctl is-active --quiet pcscd.service pcscd.socket; then
-        echo "An existing pcscd is active; resolve it before enabling wsl-ykman-pcscd." >&2
-        exit 1
-      fi
-      if "$changed"; then
-        sudo install -D -o root -g root -m 0644 ${wslYkmanService} "$service"
-        sudo install -D -o root -g root -m 0644 ${wslYkmanRules} "$rules"
-        sudo systemctl daemon-reload
-        sudo udevadm control --reload-rules
-        sudo udevadm trigger --subsystem-match=usb --attr-match=idVendor=1050
-        sudo udevadm trigger --subsystem-match=hidraw
-        sudo systemctl restart wsl-ykman-pcscd.service
-      fi
-      if ! systemctl is-enabled --quiet wsl-ykman-pcscd.service || ! systemctl is-active --quiet wsl-ykman-pcscd.service; then
-        sudo systemctl enable --now wsl-ykman-pcscd.service
-      fi
-    '';
-  };
 in
 {
   home.stateVersion = "26.05";
@@ -245,12 +179,11 @@ in
     pkgs.docker-compose # podman compose のプロバイダ（Docker API ソケット経由で接続）
   ] ++ devTools ++ cliTools ++ runtimes ++ lib.optionals (!wsl) [
     unstable._1password-cli
+    unstable.yubikey-manager
   ] ++ lib.optionals pkgs.stdenv.isLinux [
     pkgs.gcc
     pkgs.wl-clipboard
     pkgs.passt
-  ] ++ lib.optionals wsl [
-    wslYkmanSetup
   ];
 
   home.file = {

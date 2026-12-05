@@ -332,8 +332,6 @@ systemctl is-active nix-daemon.socket
 
 ```sh
 nix run home-manager/release-26.05 -- switch --flake .#uvu1@arch-wsl
-wsl-ykman-setup --dry-run
-wsl-ykman-setup
 mise --version
 grep -qxF /home/uvu1/.nix-profile/bin/zsh /etc/shells || \
   echo /home/uvu1/.nix-profile/bin/zsh | sudo tee -a /etc/shells
@@ -357,48 +355,11 @@ GCC と linker も導入します。また、Neovim のクリップボード連�
 `wl-copy` と `wl-paste` も導入します。`linker cc not found` が出た場合は
 Nix 構成を再適用した後、Neovim で blink.cmp を再ビルドします。
 
-### WSL で YubiKey を使う
-
-`ykman` は Nix の `yubikey-manager` が供給します。WSL 2 では Windows からの
-USB 転送が別途必要です。Windows 側に [usbipd-win](https://github.com/dorssel/usbipd-win)
-の公式インストーラーでドライバーとサービスを導入してください。これは Nix/mise で
-供給するユーザー用 CLI とは別の、Windows 側の USB 転送基盤です。
-転送手順は [Microsoft の公式ドキュメント](https://learn.microsoft.com/windows/wsl/connect-usb)
-を参照します。以下は usbipd-win 4 以降のコマンドです。
-
-YubiKey を挿し、管理者 PowerShell で一覧の BUSID を確認して共有します。
-`<BUSID>` は YubiKey の値に置き換えます。
-
-```powershell
-usbipd list
-usbipd bind --busid <BUSID>
-```
-
-WSL を起動したまま、通常の PowerShell で転送します。
-
-```powershell
-usbipd attach --wsl --busid <BUSID>
-```
-
-WSL 側で構成を適用し、PC/SC サービスと USB/HID の権限を設定します。
-`wsl-ykman-setup` は Nix で固定した `pcsclite` と `ccid` を使い、初回と設定・版の
-変更時に sudo で systemd unit と udev rule を配置します。既存の `pcscd.service` /
-`pcscd.socket` が稼働中なら競合を避けるため処理を中断します。以後の `dotflow update` でも
-Home Manager の適用後に設定を更新します。
-
-```sh
-cd ~/dotfiles
-home-manager switch --flake .#uvu1@arch-wsl
-wsl-ykman-setup --dry-run
-wsl-ykman-setup
-ykman list
-ykman info
-```
-
-USB 転送中は Windows 側のアプリからその YubiKey を使えません。Windows に戻す場合は
-PowerShell で `usbipd detach --busid <BUSID>` を実行します。抜き差しや WSL 再起動後は
-再度 attach が必要です。`ykman list` が空なら `usbipd list` の Attached 状態を確認し、
-PC/SC のエラーなら `systemctl status wsl-ykman-pcscd.service` を確認してください。
+YubiKey は Windows 側で管理します。以前に `wsl-ykman-setup` を実行した端末では、
+旧サービスと udev ルールが WSL の `/etc` に残ります。移行時に
+`sudo systemctl disable --now wsl-ykman-pcscd.service` を実行し、旧セットアップが配置した
+`/etc/systemd/system/wsl-ykman-pcscd.service` と `/etc/udev/rules.d/70-wsl-ykman.rules`
+を取り除いてから、`sudo systemctl daemon-reload` と `sudo udevadm control --reload-rules` で反映します。
 
 ### WSL の更新
 
@@ -409,7 +370,7 @@ dotflow update
 ```
 
 WSL profile は共有の `unix` 設定と Windows 向けの `wsl` 設定を配置し、
-Home Manager、YubiKey 設定、AI 設定、Takumi Guard も更新します。
+Home Manager、AI 設定、Takumi Guard も更新します。
 
 ## Ubuntu (`pve-dev`)
 
