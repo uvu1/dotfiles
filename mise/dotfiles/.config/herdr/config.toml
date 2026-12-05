@@ -57,10 +57,8 @@ description = "copy last command output"
 [[keys.command]]
 key = "prefix+s"
 type = "popup"
-command = "python3 ~/.config/herdr/scripts/swap-pane.py"
-description = "swap panes in the current tab"
-width = "80%"
-height = "80%"
+command = '''direction=$(printf "%s\n" left down up right | fzf --prompt="swap> ") && "${HERDR_BIN_PATH:-herdr}" pane swap --pane "$HERDR_ACTIVE_PANE_ID" --direction "$direction"'''
+description = "swap pane in the selected direction"
 
 # ghq のリポジトリを選んで workspace として開く。
 # 既定の goto (prefix+g) は上で prefix+space に移してある。
