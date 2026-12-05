@@ -423,15 +423,6 @@ NIX_CONFIG='extra-experimental-features = nix-command flakes' \
 
 dotfiles の配置状況は `mise -C mise -E unix dotfiles status` で確認できます。
 
-## infra 専用のシェル設定
-
-Kubernetes の Ctrl-K、`k` alias、補完・プロンプト表示と Vault 補完は、通常のシェルでは
-有効化しません。infra リポジトリの `mise.toml` の zsh `enter` / `leave` hook から
-`~/.config/zsh/optional/infra.zsh` を読み込みます。プロジェクト配下と各 worktree で有効になり、
-退出すると以前の alias・キーバインド・補完・`STARSHIP_CONFIG` に戻ります。
-kubectl と Vault 本体は infra の mise toolset が供給します。
-詳細は [プロジェクト限定シェル設定](docs/agents/project-shell.md) を参照してください。
-
 ## Neovim から SSH 先を編集
 
 現行の接続方法と SSH 先の準備は [標準 SSH 開発手順](docs/nvim-remote-dev.md) を参照してください。

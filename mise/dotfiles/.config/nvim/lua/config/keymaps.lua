@@ -50,5 +50,3 @@ Snacks.toggle.option("wrap"):map("<leader>uw")
 Snacks.toggle.words():map("<leader>uo")
 lsp_toggle("codelens", "CodeLens"):map("<leader>ul")
 lsp_toggle("document_color", "Document Colors"):map("<leader>uc")
-
-require("config.keymaps.contest")

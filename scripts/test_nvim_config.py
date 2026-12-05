@@ -422,24 +422,6 @@ assert(failure and failure:find("自動保存に失敗",1,true))
 assert(vim.bo.modified)
 ''')
 
-    def test_contest_shortcuts_use_native_terminal_and_project_tasks(self):
-        self.run_lua(r'''
-local calls={}
-vim.fn.jobstart=function(argv,opts) calls[#calls+1]={argv=argv,opts=opts};return 1 end
-vim.cmd.edit(vim.env.HOME .. "/main.cpp")
-vim.api.nvim_buf_set_lines(0,0,-1,false,{"int main() {}"})
-require("config.keymaps.contest")
-local keys=vim.api.nvim_get_keymap("n")
-for _, key in ipairs(keys) do
-  if key.desc=="AtCoder: sample test" then key.callback();break end
-end
-assert(#calls==1 and calls[1].opts.term)
-assert(calls[1].argv[3]=="mise run test")
-assert(calls[1].opts.cwd==vim.env.HOME)
-assert(vim.fn.readfile(vim.env.HOME .. "/main.cpp")[1]=="int main() {}")
-assert(not package.loaded.overseer and not package.loaded.toggleterm)
-''')
-
     @unittest.skipUnless((LAZY / "lualine.nvim").is_dir(), "installed lualine is required")
     def test_statusline_renders_metadata_in_each_window(self):
         self.run_lua(

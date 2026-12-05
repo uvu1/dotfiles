@@ -17,7 +17,7 @@ return {
       { "<leader>g", group = "Goto/LSP" },
       { "<leader>s", group = "Symbols" },
       { "<leader>d", group = "Git/Diff" },
-      { "<leader>c", group = "Code/Contest" },
+      { "<leader>c", group = "Code" },
       { "<leader>a", group = "AI" },
       { "<leader>u", group = "UI" },
     },

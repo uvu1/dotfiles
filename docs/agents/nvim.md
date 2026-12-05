@@ -16,7 +16,7 @@ Neovim は 0.13 以降専用。手元は `flake.lock`、プラグインは `lazy
 ## 維持する操作と表示
 
 - プロジェクトのタスクは `<leader>tt` の端末から `mise run test` や `just` で実行する。
-- AtCoder の `<leader>c*` は標準端末で `mise run` を直接実行する。
+- 競プロ用キーは competitive-programming の `.nvim.lua` が提供する。初回は内容を確認し、Neovim の `:trust` で許可する。
 - Flash の `s/S/r/R` と `f/F/t/T/;/,` の拡張を維持する。文字移動は同一バッファ内で行をまたぐ。`f/F/t/T` を標準へ戻す変更は別途判断する。
 - コード構造は Snacks の `<leader>ss/sS/sf` と treesitter-context。`]m/[m/]]/[[` は標準 ftplugin に任せ、言語横断の独自上書きをしない。
 - 折り畳みは標準 `zR/zM`、パーサが利用可能なら Treesitter foldexpr、なければ indent。UFO の `zp` プレビューは提供しない。
