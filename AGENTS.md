@@ -12,7 +12,7 @@
 ## Changes
 
 - Read the relevant profile and its source dotfile before editing.
-- Add globally available tools to `nix/home.nix`. Its `devTools` / `debugTools` / `cliTools` / `runtimes` lists are the single source of truth for them.
+- Add globally available tools to `nix/home.nix`. Its `devTools` / `cliTools` / `runtimes` lists are the single source of truth for them.
 - A tool must never be declared in both `nix/home.nix` and the global mise toolset. mise prepends its install directories ahead of the Nix profile, so mise silently wins and the Nix entry becomes dead weight.
 - Sheldon activates mise with `mise activate zsh` (PATH activation), not `--shims`. Shims abort with `No version is set for shim: <tool>` instead of falling through to the Nix profile, which would break every fallback runtime. Keep `wsl-local-bin` ordered before the mise plugin so `~/.local/bin` survives in `__MISE_ORIG_PATH`.
 - On WSL, `wsl-local-bin` drops the Windows PATH (`/mnt/<drive>/...`) inside zsh, because scanning it over 9P cost about 80 ms before the first prompt and 40 ms after it. Expose a Windows command that must be callable by name through the `wslCommands` map in `nix/home.nix`, which writes a `~/.local/bin` wrapper; never re-add `/mnt/c` directories to PATH.
