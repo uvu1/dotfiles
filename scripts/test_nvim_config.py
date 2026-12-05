@@ -230,7 +230,7 @@ class ConfigurationTests(unittest.TestCase):
                     'assert(vim.fn.exists(":RemoteSSHFSConnect") == 0); '
                     'assert(vim.fn.maparg("<Space>mc", "n") == ":connect ssh://"); '
                     'local plugins=require("lazy.core.config").plugins; '
-                    'for _, name in ipairs({"aerial.nvim","nvim-ufo","toggleterm.nvim","tiny-inline-diagnostic.nvim","promise-async"}) do '
+                    'for _, name in ipairs({"aerial.nvim","nvim-ufo","toggleterm.nvim","tiny-inline-diagnostic.nvim","promise-async","neotest","nvim-dap","overseer.nvim"}) do '
                     'assert(plugins[name]==nil, name); end; '
                     'assert(vim.diagnostic.config().virtual_text and not vim.diagnostic.config().virtual_lines); '
                     'if not environment.remote then '
@@ -238,11 +238,8 @@ class ConfigurationTests(unittest.TestCase):
                     'assert(cc.state.config.terminal.provider=="none"); '
                     'for _, key in ipairs({"ac","af","ar","aC","am"}) do '
                     'assert(vim.fn.maparg("<Space>" .. key,"n")==""); end; '
-                    'require("lazy").load({plugins={"nvim-dap","neotest","overseer.nvim"}}); '
-                    'assert(require("dap").listeners.on_config.overseer); '
-                    'assert(require("dap.ext.vscode").json_decode~=vim.json.decode); '
-                    'assert(package.loaded.neotest); '
-                    'else assert(not package.loaded.claudecode and not package.loaded.dap); end; '
+                    'else assert(not package.loaded.claudecode); end; '
+                    'assert(vim.fn.maparg("<Space>tt","n")~=""); '
                     'for _, buf in ipairs(vim.api.nvim_list_bufs()) do '
                     'assert(vim.bo[buf].buftype~="terminal", "embedded terminal was created"); end; '
                     'if environment.remote then '
@@ -404,41 +401,6 @@ for _, text in ipairs({"TEST_OS","Space 2","UTF-8","LF","Ln1, Col1"}) do
   assert(left:find(text,1,true),text .. ": " .. left)
 end
 assert(left:match("%d%d:%d%d"),left)
-''')
-
-    @unittest.skipUnless((LAZY / "overseer.nvim").is_dir(), "installed Overseer is required")
-    def test_builtin_just_template_keeps_arguments_cwd_and_quickfix(self):
-        (self.root / "justfile").write_text("sample target:\n    echo {{target}}\n")
-        nested = self.root / "nested"
-        nested.mkdir()
-        self.run_lua(
-            'vim.opt.rtp:append(' + json.dumps(str(LAZY / "overseer.nvim")) + '); '
-            'local spec=dofile(' + json.dumps(str(CONFIG / "lua/plugins/overseer.lua")) + r''')[1];
-spec.config(nil,spec.opts)
-local root=vim.env.HOME
-local executable=vim.fn.executable
-vim.fn.executable=function(name) return name=="just" and 1 or executable(name) end
-require("overseer").builtin.system=function(argv,opts,cb)
-  assert(argv[1]=="just" and opts.cwd==root)
-  cb({code=0,stdout=vim.json.encode({recipes={sample={namepath="sample",private=false,
-    parameters={{name="target",kind="singular"}}}},modules={}})})
-end
-local templates
-require("overseer.template.just").generator({dir=root .. "/nested"},function(items) templates=items end)
-assert(vim.wait(1000,function() return templates~=nil end))
-assert(#templates==1 and templates[1].name=="just sample")
-templates[1].module="just"
-local result
-require("overseer.template").build_task_args(templates[1],{
-  params={target="hello"},search={dir=root .. "/nested"},disallow_prompt=true,
-},function(err,args) assert(not err,err); result=args end)
-assert(result and vim.deep_equal(result.cmd,{"just","sample","hello"}))
-assert(result.cwd==root)
-local count=0
-for _, c in ipairs(result.components) do
-  if c=="on_output_quickfix" or type(c)=="table" and c[1]=="on_output_quickfix" then count=count+1 end
-end
-assert(count==1,"quickfix hook missing or duplicated")
 ''')
 
     def test_runtime_display_uses_project_and_activated_python_venvs(self):

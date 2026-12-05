@@ -180,8 +180,7 @@ function M.lsp_cmd(argv, opts)
   end
 end
 
---- `uv.spawn` に渡す環境。nvim-lint の env と nvim-dap の
---- `dap.ExecutableAdapter.options.env` はどちらも uv.spawn の env（＝環境の置換）で、
+--- nvim-lint と版表示が使う uv.spawn の env は環境全体を置換する。
 --- vim.system と違ってマージされない。既存環境を明示的に持ち回らないと HOME や
 --- GEM_* を失う。PATH は lsp_cmd と同じ理由で activate 前のものに戻す（base_path 参照）。
 --- @param extra table<string, string>|nil

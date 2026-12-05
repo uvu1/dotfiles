@@ -29,7 +29,7 @@ vim.opt.cursorline = false
 vim.opt.pumblend = 20
 vim.opt.winblend = 20
 
--- フロート枠の正本。blink・overseer・vim.lsp.util.open_floating_preview は
+-- フロート枠の正本。blink・vim.lsp.util.open_floating_preview は
 -- border 未指定なら winborder を読むので、プラグイン側に "rounded" を書かない。
 -- noice は自前の既定枠を持つため例外（plugins/noice.lua）。
 vim.opt.winborder = "rounded"

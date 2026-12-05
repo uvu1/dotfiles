@@ -9,15 +9,14 @@ Neovim は 0.13 以降専用。手元は `flake.lock`、プラグインは `lazy
 - `plugins/`: 各プラグインの設定と公開 API による接続。既定値は操作方針として意図がある場合だけ明示する。
 - `lib/buffer.lua`: 自動保存・整形・lint が対象にする通常ファイルの判定。
 - `lib/project.lua`: formatter / lint の採用設定や bundle の探索。診断集計のプロジェクト範囲とは別の責務。
-- `lib/mise.lua`: プロジェクト処理系で LSP / lint / DAP を実行するための argv と環境。単なる汎用 wrapper に統合しない。
-- `lib/python.lua`: 有効化済み venv → プロジェクトの `.venv` / `venv` → mise の順で Python を解決。DAP / Neotest / 版表示が共有する。
+- `lib/mise.lua`: プロジェクト処理系で LSP / lint を実行するための argv と環境。単なる汎用 wrapper に統合しない。
+- `lib/python.lua`: 有効化済み venv → プロジェクトの `.venv` / `venv` → mise の順で Python を解決。ステータスラインの版表示に使う。
 - `statusline/`: ウィンドウの対象、プロジェクト内診断集計、OS・実行環境などの情報取得。描画・時計・バッファの幅計算は lualine に任せる。
 
 ## 維持する操作と表示
 
-- DAP・Neotest・Overseer は維持する。DAP が使う Overseer の `preLaunchTask` / `postDebugTask` とコメント付き `launch.json` の読込も維持する。
-- just は Overseer 内蔵テンプレートへ任せ、`module = "^just$"` の hook で quickfix 出力だけを追加する。独自テンプレートを二重登録しない。
-- AtCoder の `<leader>c*` は標準端末で `mise run` を直接実行する。Overseer / ToggleTerm へ置き換えない。
+- プロジェクトのタスクは `<leader>tt` の端末から `mise run test` や `just` で実行する。
+- AtCoder の `<leader>c*` は標準端末で `mise run` を直接実行する。
 - Flash の `s/S/r/R` と `f/F/t/T/;/,` の拡張を維持する。文字移動は同一バッファ内で行をまたぐ。`f/F/t/T` を標準へ戻す変更は別途判断する。
 - コード構造は Snacks の `<leader>ss/sS/sf` と treesitter-context。`]m/[m/]]/[[` は標準 ftplugin に任せ、言語横断の独自上書きをしない。
 - 折り畳みは標準 `zR/zM`、パーサが利用可能なら Treesitter foldexpr、なければ indent。UFO の `zp` プレビューは提供しない。
@@ -46,8 +45,7 @@ SSH 先の供給と接続手順は [標準 SSH 開発](../nvim-remote-dev.md) �
 
 Node 製サーバーは解析対象の Node と分離する。SSH 先ではエディタ用 Node を固定する。
 Prettier / Biome はプロジェクト設定と `node_modules/.bin` を優先する既存の選択を維持する。
-全コマンドを一律に mise で包まない。Go / Rust のテスト、Jest / Vitest、Python venv は
-アダプタごとに解決方法が違う。
+全コマンドを一律に mise で包まない。
 
 Ruby の bundle に `ruby-lsp` がある場合は `bundle exec` を使う。Nix の Ruby LSP が
 別の Ruby に固定されて起動に失敗するプロジェクトでは、プロジェクト固有の `mise.local.toml`

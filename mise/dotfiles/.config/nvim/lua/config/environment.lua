@@ -35,21 +35,7 @@ end
 function M.spec()
   local spec = { { import = "plugins" } }
   if M.remote then
-    -- リモート専用に配布していた構成と同じく、編集・LSP・整形を基本にする。
-    for _, name in ipairs({
-      "claudecode.nvim",
-      "nvim-dap",
-      "nvim-dap-go",
-      "nvim-dap-view",
-      "neotest",
-      "neotest-golang",
-      "neotest-jest",
-      "neotest-python",
-      "neotest-rust",
-      "neotest-vitest",
-    }) do
-      spec[#spec + 1] = { name, enabled = false }
-    end
+    spec[#spec + 1] = { "claudecode.nvim", enabled = false }
   end
   return spec
 end
