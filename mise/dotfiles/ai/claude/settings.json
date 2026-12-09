@@ -65,8 +65,19 @@
   },
   "statusLine": {
     "type": "command",
-    "command": "ccstatusline",
-    "refreshInterval": 30
+    "command": "input=$(cat); five=$(echo \"$input\" | jq -r '.rate_limits.five_hour.used_percentage // empty'); week=$(echo \"$input\" | jq -r '.rate_limits.seven_day.used_percentage // empty'); out=$(printf '[%s@%s %s]' \"$(whoami)\" \"$(hostname -s)\" \"$(basename \"$(pwd)\")\"); [ -n \"$five\" ] && out=\"$out 5h:$(printf '%.0f' \"$five\")%\"; [ -n \"$week\" ] && out=\"$out 7d:$(printf '%.0f' \"$week\")%\"; echo \"$out\""
+  },
+  "enabledPlugins": {
+    "ruby-lsp@claude-plugins-official": true,
+    "claude-code-wakatime@wakatime": true
+  },
+  "extraKnownMarketplaces": {
+    "wakatime": {
+      "source": {
+        "source": "github",
+        "repo": "wakatime/claude-code-wakatime"
+      }
+    }
   },
   "effortLevel": "xhigh",
   "modelSettings": {
@@ -80,17 +91,5 @@
   "tui": "default",
   "skipDangerousModePermissionPrompt": true,
   "theme": "dark",
-  "agentPushNotifEnabled": true,
-  "extraKnownMarketplaces": {
-    "wakatime": {
-      "source": {
-        "source": "github",
-        "repo": "wakatime/claude-code-wakatime"
-      }
-    }
-  },
-  "enabledPlugins": {
-    "ruby-lsp@claude-plugins-official": true,
-    "claude-code-wakatime@wakatime": true
-  }
+  "agentPushNotifEnabled": true
 }
