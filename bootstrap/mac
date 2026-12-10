@@ -1,0 +1,32 @@
+#!/bin/bash
+set -euo pipefail
+
+case "${1-}" in
+  work|personal) profile="darwin-$1" ;;
+  *) echo "Usage: bootstrap/mac work|personal" >&2; exit 2 ;;
+esac
+[[ $(uname -sm) == "Darwin arm64" ]] || { echo "Apple Silicon Mac required" >&2; exit 1; }
+cd "$(dirname "$0")/.."
+mise -C mise trust mise.toml
+
+# Verified against the v0.3.0 tag and uvu1/dotflow's release.yml attestation.
+version=0.3.0
+tool="github:uvu1/dotflow@$version"
+if [[ $(mise -C mise where "$tool" 2>/dev/null || true) == "" ]]; then
+  url="https://github.com/uvu1/dotflow/releases/download/v$version/dotflow-v$version-aarch64-apple-darwin.tar.gz"
+  archive=$(nix --extra-experimental-features 'nix-command flakes' store prefetch-file \
+    --expected-hash 'sha256-C/bvvXHSJeNiGv++VSrTAo/h08n/RRMRx65Gn3MJCxY=' --json "$url" |
+    python3 -c 'import json, sys; print(json.load(sys.stdin)["storePath"])')
+  prefix="$HOME/.local/share/dotflow-releases/$version"
+  mkdir -p "$prefix/bin"
+  tmp=$(mktemp "$prefix/bin/.dotflow.XXXXXX")
+  trap 'rm -f "$tmp"' EXIT
+  tar -xOf "$archive" dotflow > "$tmp"
+  chmod 755 "$tmp"
+  [[ $("$tmp" --version) == "dotflow $version" ]]
+  mv -f "$tmp" "$prefix/bin/dotflow"
+  mise -C mise link "$tool" "$prefix"
+fi
+
+mise -C mise exec -- dotflow init "$PWD" --env "$profile"
+mise -C mise exec -- dotflow rebuild --repo "$PWD" --dry-run

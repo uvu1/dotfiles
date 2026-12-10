@@ -243,9 +243,8 @@ mise -C mise exec -- dotflow rebuild --repo "$PWD"
 
 ```sh
 sudo nix --extra-experimental-features 'nix-command flakes' run nix-darwin/nix-darwin-26.05#darwin-rebuild -- switch --flake .#work-mac
-mise -C mise trust mise.toml
-mise -C mise install github:uvu1/dotflow
-mise -C mise exec -- dotflow init "$PWD" --env darwin-work
+./bootstrap/mac work
+mise -C "$HOME" install
 ```
 
 ### 個人 Mac
@@ -255,14 +254,8 @@ Nix を導入し、Command Line Tools の Git、または Nix の Git でこの
 
 ```sh
 sudo nix --extra-experimental-features 'nix-command flakes' run nix-darwin/nix-darwin-26.05#darwin-rebuild -- switch --flake .#uvu1-mac
-mise -C mise install
-```
-
-初回に個人 Mac を登録し、二回目以降は保存した環境を適用します。
-
-```sh
-mise -C mise exec -- dotflow init "$PWD" --env darwin-personal
-dotflow rebuild
+./bootstrap/mac personal
+mise -C "$HOME" install
 ```
 
 この適用では `nix-homebrew` が Apple Silicon 用 Homebrew を `/opt/homebrew` に導入し、
