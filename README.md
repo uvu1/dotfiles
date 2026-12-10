@@ -182,25 +182,16 @@ cd $(mktemp -d) && printf 'source "https://rubygems.org"\ngem "hola-takumi", "0.
 
 ## dotflow
 
-[dotflow](https://github.com/uvu1/dotflow) は WSL と macOS の更新・編集
-インターフェースです。このリポジトリでは GitHub release の `0.2.0` に固定しており、
-`latest` へ自動追従しません。crates.io への公開は release asset の利用とは別の手動作業で、
-このリポジトリの導入・更新手順には含みません。
+[dotflow](https://github.com/uvu1/dotflow) の GitHub Release **v0.3.0** を使います。初回にリポジトリと環境名を端末に登録すると、以降は任意のディレクトリから同じ環境を適用できます。
 
-日常の更新は任意のディレクトリから次を実行します。
+| 環境名 | 適用する flake |
+|---|---|
+| `darwin-personal` | `uvu1-mac` |
+| `darwin-work` | `work-mac` |
+| `wsl` | `uvu1@arch-wsl` |
+| `vm` | `dev@pve-dev` |
 
-```sh
-dotflow update
-```
-
-`dotflow update` はリポジトリ、branch、origin、tracked/untracked を含む clean な
-worktree を検証してから `origin/master` へ fast-forwardし、選択したOS profileの
-Nix の switch で設定を配布し、mise の tool install を実行します。
-commit、push、stash、reset、rebase、ファイル削除は行わず、dirty treeではpull前に
-停止します。実行予定を変更やnetwork accessなしで確認するには
-`dotflow update --dry-run` を使います。
-
-ツール・設定は `nix/` 以下の宣言を編集し、dotflow の更新時に Home Manager の世代へ反映します。リポジトリの登録には `dotflow init`、構成の診断には `dotflow doctor`、更新予定の確認には `dotflow update --dry-run` を使います。
+`dotflow rebuild` は手元の作業ツリーを適用します。新規ファイルを Git flake に含めるには `git add -N <path>` などで登録します。`dotflow update` は branch・origin・作業ツリーを確認し、`origin/master` へ fast-forward してから同じ処理を実行します。どちらも Nix の switch 成功後にホームで `mise install` を実行します。適用予定は `--dry-run` で確認できます。
 
 ### 旧 mise 配布からの初回切り替え
 
@@ -215,24 +206,19 @@ python3 bootstrap/migrate-mise-links.py --generation "$generation" --apply
 
 macOS のビルド属性は個人用が `.#darwinConfigurations.uvu1-mac.config.home-manager.users.uvu1.home.activationPackage`、仕事用が `.#darwinConfigurations.work-mac.config.home-manager.users.user.home.activationPackage` です。
 
-zsh は mise activation 直後に `shell-init` を読み込みます。更新コマンドは
-`dotflow update` に統一しています。
+### dotflow の初回登録と v0.2.0 からの更新
 
-初回導入では、下記の OS 別手順で Nix と dotfiles を配置した後、clone した
-リポジトリで base config を trust し、固定版の dotflow を登録します。
+初回は OS 別の導入手順で Nix と mise を用意してから、リポジトリのルートで次を実行します。旧版を使用中の端末では先に `git pull --ff-only` でこの設定を取得します。例の `wsl` は上の表から自分の環境名を選んで置き換えてください。
 
 ```sh
-export MISE_EXPERIMENTAL=1
 mise -C mise trust mise.toml
 mise -C mise install github:uvu1/dotflow
-mise -C mise x github:uvu1/dotflow@0.2.0 -- dotflow init "$PWD"
-dotflow doctor
-dotflow update --dry-run
+mise -C mise exec -- dotflow init "$PWD" --env wsl
+mise -C mise exec -- dotflow rebuild --repo "$PWD" --dry-run
+mise -C mise exec -- dotflow rebuild --repo "$PWD"
 ```
 
-既に `~/dotfiles` が既定pathならlocator登録は必須ではありません。`init` は既存cloneを
-登録するだけで、cloneやGit初期化は行いません。既存の設定と競合した場合は強制上書きせず、
-内容を確認してから適用します。
+`init` は登録だけを行います。適用後は新しい zsh で `dotflow rebuild` と `dotflow update` をそのまま実行できます。
 
 ## 前提
 
@@ -257,15 +243,10 @@ dotflow update --dry-run
 
 ```sh
 sudo nix --extra-experimental-features 'nix-command flakes' run nix-darwin/nix-darwin-26.05#darwin-rebuild -- switch --flake .#work-mac
-export MISE_EXPERIMENTAL=1
 mise -C mise trust mise.toml
 mise -C mise install github:uvu1/dotflow
-mise -C mise x github:uvu1/dotflow@0.2.0 -- dotflow init "$PWD"
-mise -C mise x github:uvu1/dotflow@0.2.0 -- dotflow --profile macos-work update --dry-run
-mise -C mise x github:uvu1/dotflow@0.2.0 -- dotflow --profile macos-work update
+mise -C mise exec -- dotflow init "$PWD" --env darwin-work
 ```
-
-Home Manager が選択した用途を `~/.config/dotfiles/mac-profile` に保存します。次の zsh からは両方の Mac で `dotflow update` が対応する構成を選びます。シェル統合を使わない場合は `--profile macos-work`（個人は `--profile macos`）を指定します。既存の個人 Mac を移行する最初の更新も `command dotflow --profile macos update` で実行します。
 
 ### 個人 Mac
 
@@ -277,10 +258,11 @@ sudo nix --extra-experimental-features 'nix-command flakes' run nix-darwin/nix-d
 mise -C mise install
 ```
 
-二回目以降の Nix 適用は次のとおりです。
+初回に個人 Mac を登録し、二回目以降は保存した環境を適用します。
 
 ```sh
-sudo darwin-rebuild switch --flake .#uvu1-mac
+mise -C mise exec -- dotflow init "$PWD" --env darwin-personal
+dotflow rebuild
 ```
 
 この適用では `nix-homebrew` が Apple Silicon 用 Homebrew を `/opt/homebrew` に導入し、
@@ -404,7 +386,7 @@ NIX_CONFIG='extra-experimental-features = nix-command flakes' \
   home-manager switch --flake '.#dev@pve-dev'
 ```
 
-適用した世代は `home-manager generations` で確認できます。
+初回登録では `vm` を選びます。以降は `dotflow rebuild` または `dotflow update` を使用します。適用した世代は `home-manager generations` で確認できます。
 
 ## Neovim から SSH 先を編集
 

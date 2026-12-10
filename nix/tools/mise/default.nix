@@ -5,7 +5,7 @@
     not_found_auto_install = false;
   };
   tools = {
-    "github:uvu1/dotflow" = "0.2.0";
+    inherit ((builtins.fromTOML (builtins.readFile ../../../mise/mise.toml)).tools) "github:uvu1/dotflow";
     claude = "latest";
     "aqua:openai/codex" = "latest";
     "aqua:vercel-labs/agent-browser" = "latest";

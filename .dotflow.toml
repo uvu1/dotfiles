@@ -1,5 +1,5 @@
 schema_version = 1
-minimum_dotflow_version = "0.1.0"
+minimum_dotflow_version = "0.3.0"
 
 [repository]
 branch = "master"
@@ -9,25 +9,49 @@ mise_dir = "mise"
 [profiles.wsl]
 platform = "wsl"
 
-[[profiles.wsl.after_sync]]
+[[profiles.wsl.rebuild]]
 program = "home-manager"
 args = ["switch", "--flake", "{repo}#uvu1@arch-wsl"]
-cwd = "{repo}"
 
-[profiles.macos]
+[[profiles.wsl.rebuild]]
+program = "mise"
+args = ["install"]
+cwd = "{home}"
+
+[profiles.darwin-personal]
 platform = "macos"
 arch = "aarch64"
 
-[[profiles.macos.after_sync]]
+[[profiles.darwin-personal.rebuild]]
 program = "sudo"
 args = ["darwin-rebuild", "switch", "--flake", "{repo}#uvu1-mac"]
-cwd = "{repo}"
 
-[profiles.macos-work]
+[[profiles.darwin-personal.rebuild]]
+program = "mise"
+args = ["install"]
+cwd = "{home}"
+
+[profiles.darwin-work]
 platform = "macos"
 arch = "aarch64"
 
-[[profiles.macos-work.after_sync]]
+[[profiles.darwin-work.rebuild]]
 program = "sudo"
 args = ["darwin-rebuild", "switch", "--flake", "{repo}#work-mac"]
-cwd = "{repo}"
+
+[[profiles.darwin-work.rebuild]]
+program = "mise"
+args = ["install"]
+cwd = "{home}"
+
+[profiles.vm]
+platform = "linux"
+
+[[profiles.vm.rebuild]]
+program = "home-manager"
+args = ["switch", "--flake", "{repo}#dev@pve-dev"]
+
+[[profiles.vm.rebuild]]
+program = "mise"
+args = ["install"]
+cwd = "{home}"
