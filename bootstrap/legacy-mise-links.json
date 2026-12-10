@@ -1,0 +1,54 @@
+{
+  "~/.config/nvim": "dotfiles/.config/nvim",
+  "~/.config/ccstatusline/settings.json": "dotfiles/ai/claude/ccstatusline.json",
+  "~/.claude/hooks/herdr-agent-state.sh": "dotfiles/ai/claude/hooks/herdr-agent-state.sh",
+  "~/.codex/herdr-agent-state.sh": "dotfiles/ai/codex/herdr-agent-state.sh",
+  "~/.config/mise/config.toml": "dotfiles/mise/config.unix.toml",
+  "~/.config/herdr/config.toml": "dotfiles/.config/herdr/config.toml",
+  "~/.config/herdr/scripts": "dotfiles/.config/herdr/scripts",
+  "~/.config/sheldon": "dotfiles/.config/sheldon",
+  "~/.config/starship.toml": "dotfiles/.config/starship.toml",
+  "~/.config/tmux/tmux.conf": "dotfiles/.config/tmux/tmux.conf",
+  "~/.config/zsh": "dotfiles/.config/zsh",
+  "~/.zshrc": "dotfiles/.zshrc",
+  "~/.config/dotfiles/git-common.conf": "dotfiles/git-common.conf",
+  "~/.agents/skills/herdr": [
+    "dotfiles/ai/skills/codex/herdr",
+    "dotfiles/ai/skills/common/herdr"
+  ],
+  "~/.agents/skills/grill-me": [
+    "dotfiles/ai/skills/codex/grill-me",
+    "dotfiles/ai/skills/common/grill-me"
+  ],
+  "~/.agents/skills/mtg-note": [
+    "dotfiles/ai/skills/codex/mtg-note",
+    "dotfiles/ai/skills/common/mtg-note"
+  ],
+  "~/.claude/CLAUDE.md": [
+    "dotfiles/ai/claude/CLAUDE.md",
+    "dotfiles/ai/common/AGENTS.md"
+  ],
+  "~/.claude/settings.json": "dotfiles/ai/claude/settings.json",
+  "~/.claude/skills/herdr": [
+    "dotfiles/ai/skills/claude/herdr",
+    "dotfiles/ai/skills/common/herdr"
+  ],
+  "~/.claude/skills/agent-browser": "dotfiles/ai/skills/claude/agent-browser",
+  "~/.claude/skills/grill-me": [
+    "dotfiles/ai/skills/claude/grill-me",
+    "dotfiles/ai/skills/common/grill-me"
+  ],
+  "~/.claude/skills/mtg-note": [
+    "dotfiles/ai/skills/claude/mtg-note",
+    "dotfiles/ai/skills/common/mtg-note"
+  ],
+  "~/.codex/AGENTS.md": [
+    "dotfiles/ai/codex/AGENTS.md",
+    "dotfiles/ai/common/AGENTS.md"
+  ],
+  "~/.codex/hooks.json": "dotfiles/ai/codex/hooks.json",
+  "~/.config/opencode/opencode.json": "dotfiles/.config/opencode/opencode.json",
+  "~/.ssh/config.shared": "dotfiles/.ssh/config.shared",
+  "~/.config/karabiner": "dotfiles/.config/karabiner",
+  "~/.config/wezterm": "dotfiles/.config/wezterm"
+}

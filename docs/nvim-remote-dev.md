@@ -17,11 +17,10 @@ Unix SSHの`IdentityAgent`が共有socketを参照するため、既存の`SSH_A
 秘密鍵をコピーせず、Windows agentの鍵で認証する。
 標準SSH接続はWindowsネイティブのOpenSSHには対応しない。
 
-共通の接続先は `mise/dotfiles/.ssh/config.shared` に置き、mise の `unix` 環境が
-`~/.ssh/config.shared` にリンクする。Home Manager は macOS と WSL の
+共通の接続先は `nix/tools/ssh/default.nix` で定義します。Home Manager は macOS と WSL の
 `~/.ssh/config` に `Include ~/.ssh/config.shared` を設定する。macOS では
 既存の設定を優先し、WSL では先に `config.local` を読み込む。共通設定の編集は
-次回の SSH 実行時に反映される。Neovim のホスト補完に出ない共通ホストも、
+Home Manager 適用後の SSH 実行時に反映される。Neovim のホスト補完に出ない共通ホストも、
 `:connect ssh://dev` のように直接指定できる。WSL のホスト鍵は `~/.ssh/known_hosts` で管理する。
 
 旧設定から切り替える前に、引き続き使うローカルホスト（`infra` など）の定義を
@@ -75,7 +74,7 @@ Unix側の多重化・Unix socket転送はUnix OpenSSHが担当する。
 - LSP等を管理するmiseはSSH先で別途用意する。手元のNixパスは転送しない。
 
 手元の`stdpath('config')`は`~/.config/nvim-remote/`へコピーされる。
-プラグイン本体、状態、履歴は転送されず、`NVIM_APPNAME=nvim-remote`のデータ領域を使う。
+Nixvim が生成した init.lua、Lua モジュール、同じ固定版から生成した lazy-lock.json が転送される。プラグイン本体、状態、履歴は転送されず、`NVIM_APPNAME=nvim-remote`のデータ領域を使う。
 初回導入後に`:Lazy restore`で`lazy-lock.json`の固定版へ揃える。
 更新時は新しく接続して設定をコピーし、`:Lazy restore`後に再起動する。
 
@@ -128,8 +127,8 @@ SSH先のクリップボードへのコピーにはOSC52を使い、貼り付け
 ```sh
 nix flake check --no-build
 nix build --no-link '.#darwinConfigurations."uvu1-mac".config.home-manager.users.uvu1.home.path'
-NVIM_TEST_BIN=/path/to/nvim-0.13 python3 -B scripts/test_nvim_config.py
-mise -C mise -E unix dotfiles status
+NVIM_TEST_BIN=/path/to/nvim-0.13 python3 -B tests/test_nvim_config.py
+nix flake check --no-build --all-systems
 ```
 
 設定テストは実SSH先に接続せず、通常SSH / 標準SSHの環境判定、コンパイラ不足、

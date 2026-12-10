@@ -1,13 +1,17 @@
 """Regression tests for preserving local Codex configuration during sync."""
 
 import importlib.util
+import json
+import os
+import subprocess
+import tempfile
 from pathlib import Path
 import sys
 import tomllib
 import unittest
 
 sys.dont_write_bytecode = True
-spec = importlib.util.spec_from_file_location('sync_ai_config', Path(__file__).with_name('sync-ai-config.py'))
+spec = importlib.util.spec_from_file_location('sync_ai_config', Path(__file__).resolve().parents[1] / 'nix/tools/ai/sync-ai-config.py')
 sync = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(sync)
 SOURCE = '''# managed defaults
@@ -67,6 +71,35 @@ value = "first"
 [[local_array]]
 value = "second"
 ''')
+
+    def test_work_sync_preserves_workplace_settings(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            claude, codex = root / '.claude', root / '.codex'
+            claude.mkdir()
+            codex.mkdir()
+            existing_hook = {'hooks': [{'type': 'command', 'command': 'work-hook'}]}
+            settings = {'permissions': {'allow': []}, 'model': 'work', 'hooks': {'SessionStart': [existing_hook]}}
+            target = claude / 'settings.json'
+            target.write_text(json.dumps(settings))
+            (codex / 'config.toml').write_text('model = "work"\n')
+            env = dict(os.environ, CLAUDE_CONFIG_DIR=str(claude), CODEX_HOME=str(codex))
+            command = [sys.executable, sync.__file__, '--work']
+            subprocess.run([*command, '--dry-run'], env=env, check=True, capture_output=True)
+            self.assertEqual(json.loads(target.read_text()), settings)
+            for _ in range(2):
+                subprocess.run(command, env=env, check=True)
+            actual = json.loads(target.read_text())
+            self.assertEqual(actual['permissions'], settings['permissions'])
+            self.assertEqual(actual['model'], 'work')
+            self.assertEqual(actual['statusLine']['command'], 'ccstatusline')
+            self.assertEqual(actual['hooks']['SessionStart'][0], existing_hook)
+            self.assertEqual(len(actual['hooks']['SessionStart']), 2)
+            self.assertNotIn('enabledPlugins', actual)
+            defaults = tomllib.loads((codex / 'config.toml').read_text())
+            self.assertEqual(set(defaults), {'model', 'features', 'tui'})
+            self.assertEqual(defaults['model'], 'work')
+            self.assertEqual(defaults['features'], {'hooks': True})
 
     def test_invalid_toml_rejected(self):
         with self.assertRaises(ValueError):

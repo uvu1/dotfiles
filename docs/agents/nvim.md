@@ -1,6 +1,6 @@
 # Neovim の運用・変更時の注意
 
-Neovim は 0.13 以降専用。手元は `flake.lock`、プラグインは `lazy-lock.json` で固定する。
+Neovim は 0.13 以降専用。手元は `flake.lock`、プラグインは `nix/tools/neovim/plugins.json` の rev と hash で固定する。Nixvim が生成する SSH 用 lazy-lock.json も同じ宣言から導出する。
 旧版向け API フォールバックや、廃止済みプラグインの分岐を復活させない。
 
 ## 責務
@@ -56,9 +56,9 @@ Rubocop と二重化しない。
 ## 検証と調査
 
 ```sh
-python3 scripts/test_nvim_config.py
-stylua --check mise/dotfiles/.config/nvim
-mise -C mise -E unix dotfiles status
+python3 tests/test_nvim_config.py
+stylua --check nix/tools/neovim/runtime
+nix flake check --no-build --all-systems
 ```
 
 テストは隔離した HOME とローカルの固定済みプラグインを使う。SSH 接続、パッケージ導入、

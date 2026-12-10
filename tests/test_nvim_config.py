@@ -8,10 +8,16 @@ import tempfile
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-CONFIG = ROOT / "mise/dotfiles/.config/nvim"
+CONFIG = Path(os.environ.get("NVIM_TEST_CONFIG", Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "nvim"))
 NVIM = os.environ.get("NVIM_TEST_BIN") or shutil.which("nvim")
-LAZY = Path(os.environ.get("NVIM_TEST_LAZY", Path.home() / ".local/share/nvim/lazy"))
+plugins = os.environ.get("NVIM_TEST_LAZY")
+if NVIM and not plugins:
+    plugins = subprocess.check_output(
+        [NVIM, "--headless", "-u", "NONE", "-i", "NONE", "-n",
+         "+lua io.write(vim.env.DOTFILES_NVIM_PLUGINS or '')", "+qa"],
+        text=True,
+    ).strip()
+LAZY = Path(plugins or Path.home() / ".local/share/nvim/lazy")
 
 
 @unittest.skipUnless(NVIM, "Neovim is required")
@@ -66,7 +72,7 @@ class ConfigurationTests(unittest.TestCase):
                 self.run_lua(
                     'local e = require("config.environment"); assert(e.remote == '
                     + str(remote).lower()
-                    + '); require("config.options"); '
+                    + '); require("config.runtime-options"); '
                     + ('assert(vim.g.clipboard.name == "Remote OSC52")' if remote else ''),
                     environment=environment,
                 )
@@ -483,7 +489,8 @@ end), "activated venv was ignored or cached version leaked")
         self.run_lua(
             'local executable=vim.fn.executable; vim.fn.executable=function(name) '
             'if name=="cc" or name=="tree-sitter" then return 0 end;return executable(name) end; '
-            'require("config.options"); dofile(' + json.dumps(str(CONFIG / "lua/plugins/treesitter.lua")) + r''')[1].config()
+            'for _,name in ipairs({"lazy","keymaps","autocmds"}) do package.loaded["config."..name]=true end; '
+            'dofile(' + json.dumps(str(CONFIG / "init.lua")) + '); dofile(' + json.dumps(str(CONFIG / "lua/plugins/treesitter.lua")) + r''')[1].config()
 vim.api.nvim_buf_set_lines(0,0,-1,false,{"local function sample()", "  return true", "end"})
 vim.bo.filetype="lua"
 assert(vim.wo.foldmethod=="expr", "Lua parser folding unavailable")

@@ -1,28 +1,55 @@
 # dotfiles
 
-macOS、Arch WSL、Ubuntu ホスト `pve-dev` の開発環境を Nix、Home Manager、nix-darwin、mise dotfiles で管理します。
+macOS、Arch WSL、Ubuntu ホスト `pve-dev` の開発環境を Nix、Home Manager、nix-darwin で管理します。
 設定の正本はこのリポジトリの `master` です。ネイティブ Arch は管理しません。
 Windows には WezTerm の設定と背景画像だけを WSL から配布します。
 
 ## 構成
 
 - `flake.nix`: macOS の nix-darwin、Arch WSL と `pve-dev` の Home Manager standalone、mise 用 nixpkgs-unstable の固定
-- `nix/`: Nix が管理する基盤と、グローバルに使う全ツール（LSP・リンタ・フォーマッタ・日常CLI・フォールバックランタイム）
-- `mise/`: プロジェクト単位のバージョン切り替え、vendor CLI、OS 固有の toolset・mise dotfiles
-- `mise/dotfiles/`: 通常配置へ移植した設定ファイル
-- `mise/dotfiles/ai/`: Codex/Claude Codeの個人設定、共通skills、検証script
-- `AGENTS.md` / `CLAUDE.md`: このrepository固有のagent向け指示
-- `bootstrap/wsl/`: WSL の systemd、interop、既定ユーザー設定
-- `scripts/`: AI 設定と Takumi Guard の同期・検証
+- `nix/profiles/`: 4環境の入口（darwin-work、darwin-personal、wsl、vm）
+- `nix/common/`: 共通の Home Manager・開発ツール・macOS 設定
+- `nix/tools/<tool>/`: ツールの Nix 定義、Lua・シェル実装、素材
+- `nix/lib/`: 複数の環境で使うファイル配置処理
+- `mise/mise.toml`: dotflow の初回導入
+- `bootstrap/`: 旧 mise リンクの初回移行と WSL の初期設定
+- `tests/`: 生成した設定とツールの動作検証
 - `docs/`: 運用手順とコンポーネントの注意点
 
-macOS と WSL は共通の `unix` mise 環境を利用します。macOS は `darwin` 環境で
-Karabiner と WezTerm を配置し、WSL は `wsl` 環境で Windows の WezTerm 設定を配置します。
-Windows 側のアプリ導入、PowerShell、開発ツールは管理しません。
+Home Manager がユーザー設定を配布します。macOS は nix-darwin から Home Manager を適用し、WSL は Windows 用 WezTerm の Lua と画像を Windows のホームにもコピーします。mise はプロジェクトのランタイム切り替えと vendor CLI の導入・更新を担当します。
+
+### 設定を編集する場所
+
+| 対象 | 正本 |
+|---|---|
+| Neovim | `nix/tools/neovim/default.nix`、プラグイン固定は `nix/tools/neovim/plugins.json`。動作やコールバックは既存の Lua を使用 |
+| WezTerm・Karabiner・herdr | `nix/tools/{wezterm,karabiner,herdr}/default.nix`。WezTerm と herdr の共通プレフィックスは `nix/tools/herdr/prefix.nix` |
+| シェル・tmux・mise・プロンプト | `nix/tools/{shell,tmux,mise,starship}/default.nix` |
+| Git・個人 SSH | `nix/tools/git/default.nix`、`nix/tools/ssh/default.nix` |
+| AI クライアント | `nix/tools/ai/default.nix` と同ディレクトリのアプリ別設定。レジストリのトークン反映は activation 時に端末で行う |
+
+### 環境別のツール棚卸し
+
+| 用途 | 個人 WSL | 個人 Mac | 仕事 Mac | 開発 VM |
+|---|:---:|:---:|:---:|:---:|
+| シェル・Git・検索 CLI・ccstatusline・direnv | ✓ | ✓ | ✓ | ✓ |
+| Neovim・LSP・リンタ・フォーマッタ・ランタイム | ✓ | ✓ | ✓ | ✓ |
+| Podman・docker-compose | ✓ | ✓ | ✓ | ✓ |
+| gcc・wl-clipboard・passt・Podman ソケット | ✓ | | | ✓ |
+| WakaTime | ✓ | ✓ | | ✓ |
+| 1Password CLI | Windows の op.exe | ✓ | | ✓ |
+| YubiKey Manager | | ✓ | ✓ | ✓ |
+| Discord Rich Presence | Windows IPC 中継 | ✓ | | |
+| Windows コマンド・SSH agent ブリッジ | ✓ | | | |
+| Herdr クライアント用 URL 表示コマンド | | | | ✓ |
+| Karabiner・WezTerm・Zen・JetBrains Mono Nerd Font | | ✓ | ✓ | |
+| 個人 Mac の追加 cask・AeroSpace | | ✓ | | |
+
+共通 CLI は [home.nix](nix/common/home.nix)、各言語のパッケージ名は [development.nix](nix/common/development.nix)、個人 Mac の追加アプリは [darwin-personal.nix](nix/profiles/darwin-personal.nix) で確認できます。WSL では Windows 側で用意した WezTerm に設定を配布します。
 
 ### nix と mise の責務
 
-グローバルに使うツールは `nix/home.nix` が唯一の供給元です。言語サーバ、リンタ、
+グローバル CLI は `nix/common/home.nix`、エディタと言語ツールは `nix/common/development.nix`、Podman は `nix/tools/containers/default.nix` で宣言します。言語サーバ、リンタ、
 フォーマッタ、日常CLI、そしてプロジェクト外のファイル向けフォールバックランタイム
 （node / python / go / ruby / rust）がここに入り、`flake.lock` で固定されます。
 
@@ -41,7 +68,7 @@ sheldonはmiseを `mise activate zsh`（PATH activation）で有効化します�
 版が未解決のときPATHの後方へフォールスルーせず `No version is set for shim: <tool>`
 で停止するため、フォールバックをnixに置く構成と両立しません。
 
-同じツールを `nix/home.nix` とグローバルのmise toolsetの両方に宣言してはいけません。
+同じツールを Nix モジュール とグローバルのmise toolsetの両方に宣言してはいけません。
 miseはinstallディレクトリをNix profileより前に置くので、mise側が黙って勝ちます。
 
 Neovim のツール解決・Ruby の注意点・検証手順は
@@ -66,43 +93,33 @@ mise use uv@latest
 
 ## Codex / Claude Code
 
-macOSとWSLでは、mise dotfilesがCodexとClaude Codeの個人設定を個別file単位で
-symlinkします。`~/.codex`や`~/.claude`全体は管理対象にせず、認証、履歴、session、
-cache、生成memory、端末固有のtrust状態をローカルに残します。
-
-- Codex: `~/.codex/AGENTS.md`、`~/.codex/config.toml`内の管理block
-- Claude Code: `~/.claude/CLAUDE.md`、`~/.claude/settings.json`
-- 共通skills: `mise/dotfiles/ai/skills/common/`を正本とし、Codex用とClaude用の
-  viewから参照
-- このrepository向けの指示: `AGENTS.md`には全体の方針と索引だけを置き、
-  component固有の注意点は`docs/agents/`に分けて編集時だけ読ませる
+Home Manager の `nix/tools/ai/default.nix` が管理するファイルを環境別に選びます。個人用の指示・skills・Claude 設定は個人環境に配置します。仕事用では表示と herdr のフックを既存設定にマージし、コマンド許可・モデル・プロジェクトの信頼設定は端末側に残します。実行時の認証・履歴・セッション・生成メモリは各端末で管理します。
 
 CodexのMCP tokenはconfigへ直接書かず環境変数から渡します。Claude Codeのuser scope
 MCPは認証状態を含む`~/.claude.json`へ保存されるため、このfile自体は管理しません。
 project共有MCPは各projectの`.mcp.json`で管理します。
 
 Codexの`config.toml`はproject trustなどの端末固有状態も保持するため、file全体を
-symlinkしません。`scripts/sync-ai-config.sh`が`mise/dotfiles/ai/codex/config.toml`の
+symlinkしません。`nix/tools/ai/sync-ai-config.py`が`nix/tools/ai/codex.nix` の
 既定値だけをmarker付きblockとして同期し、その他の設定は保持します。この同期は
-`dotflow update`のmacOS/WSL hookでも実行されます。
+Home Manager の activation で実行します。
 同期はNixで供給するPythonの標準TOML parserで検証し、marker内に混在した端末固有設定も
 保持します。管理対象外の値が変わる場合は書き込みを中止します。
-`bash scripts/sync-ai-config.sh --dry-run`で、変更せずに同期可否を確認できます。
+`python3 nix/tools/ai/sync-ai-config.py --dry-run`で、変更せずに同期可否を確認できます。
 
 Codex の個別操作許可（`~/.codex/rules/`）は端末ローカルで管理し、共通配布しません。
 
 AI設定を変更した後は次を実行します。
 
 ```sh
-mise/dotfiles/ai/scripts/check-ai-config.sh
-mise -C mise -E unix dotfiles status
+tests/check-ai-config.sh
 ```
 
 ## Takumi Guard
 
 [Takumi Guard](https://shisho.dev/docs/ja/t/guard/)はnpm、PyPI、RubyGems、Goの
-registryを仲介して悪性packageのinstallをblockするsecurity proxyです。macOSとWSLでは
-`scripts/sync-takumi-guard.sh`が唯一の供給元で、`dotflow update`のafter_sync hookから
+registryを仲介して悪性packageのinstallをblockするsecurity proxyです。個人 Mac と WSL では
+`nix/tools/takumi-guard/sync-takumi-guard.sh`が唯一の供給元で、Home Manager の activation から
 毎回再適用されます。
 
 適用先は次のとおりです。いずれも各tool公式の方法で書き込み、他の設定keyは壊しません。
@@ -137,8 +154,8 @@ curl -X POST https://npm.flatt.tech/api/v1/tokens \
 手で確認・適用する場合は次を実行します。
 
 ```sh
-bash scripts/sync-takumi-guard.sh --dry-run
-bash scripts/sync-takumi-guard.sh
+bash nix/tools/takumi-guard/sync-takumi-guard.sh --dry-run
+bash nix/tools/takumi-guard/sync-takumi-guard.sh
 ```
 
 注意点があります。
@@ -178,27 +195,25 @@ dotflow update
 
 `dotflow update` はリポジトリ、branch、origin、tracked/untracked を含む clean な
 worktree を検証してから `origin/master` へ fast-forwardし、選択したOS profileの
-Nix hook、mise tool install、mise dotfiles apply、status確認を順に実行します。
+Nix の switch で設定を配布し、mise の tool install を実行します。
 commit、push、stash、reset、rebase、ファイル削除は行わず、dirty treeではpull前に
 停止します。実行予定を変更やnetwork accessなしで確認するには
 `dotflow update --dry-run` を使います。
 
-主なコマンドは次のとおりです。
+ツール・設定は `nix/` 以下の宣言を編集し、dotflow の更新時に Home Manager の世代へ反映します。リポジトリの登録には `dotflow init`、構成の診断には `dotflow doctor`、更新予定の確認には `dotflow update --dry-run` を使います。
 
-- `dotflow add TARGET...`: base mise環境へ対象を追加する。`--profile` を明示した場合は、
-  WSL=`unix`、macOS=`unix` の共有環境へ追加する。OS固有の配置は
-  `mise.wsl.toml` / `mise.darwin.toml` に明示する
-- `dotflow edit TARGET`: 選択profileの追加先環境で対象を編集する
-- `dotflow root`: 登録済みリポジトリの絶対pathを表示する
-- `dotflow cd`: shell integration経由でリポジトリへ移動する
-- `dotflow status` / `dotflow status --check`: Gitとmiseの状態を表示・検査する
-- `dotflow apply`: pullやtool installをせず、選択profileのdotfilesを適用する
-- `dotflow doctor`: config、repository、依存command、選択環境を診断する
-- `dotflow check`: 手元の `origin/master` が `HEAD` より進んでいれば `dotflow update` を促す。
-  networkには触れず、前回のfetchから6時間以上経っていれば裏でfetchする
-- `dotflow completion SHELL`: 静的completionを生成する
-- `dotflow shell-init SHELL`: `dotflow cd` 対応wrapperと、起動時の `dotflow check` を生成する
-  （`--no-check` で起動時の更新通知を無効化）
+### 旧 mise 配布からの初回切り替え
+
+既存環境では、新しい世代のビルド後、初回の switch より前に以下を実行します。対象をまずプレビューします。次に同じ対象を端末の `~/.local/state/dotfiles/mise-backup-*` に退避します。個人用の旧 `~/.gitconfig` は、指定した世代と設定値がすべて一致するときだけ退避します。職場の Git/SSH 設定やローカルの上書きは保持します。旧環境へ戻す場合は旧リビジョンの配置を復元してから、退避したリンクを元の相対位置へ戻します。リンク先が消えた端末でもプレビューと退避が可能です。
+
+```sh
+# WSL の例。VM は `dev@pve-dev` を指定する。
+generation=$(nix build --no-link --print-out-paths '.#homeConfigurations."uvu1@arch-wsl".activationPackage')
+python3 bootstrap/migrate-mise-links.py --generation "$generation"
+python3 bootstrap/migrate-mise-links.py --generation "$generation" --apply
+```
+
+macOS のビルド属性は個人用が `.#darwinConfigurations.uvu1-mac.config.home-manager.users.uvu1.home.activationPackage`、仕事用が `.#darwinConfigurations.work-mac.config.home-manager.users.user.home.activationPackage` です。
 
 zsh は mise activation 直後に `shell-init` を読み込みます。更新コマンドは
 `dotflow update` に統一しています。
@@ -221,7 +236,7 @@ dotflow update --dry-run
 
 ## 前提
 
-- macOS と Windows に 1Password があり、SSH signing が有効であること
+- 個人 Mac と Windows に 1Password があり、SSH signing が有効であること
 - WSL から
   `/mnt/c/Users/uvu1/AppData/Local/Microsoft/WindowsApps/op-ssh-sign-wsl.exe`
   を実行できること
@@ -229,20 +244,37 @@ dotflow update --dry-run
 
 ## macOS
 
+| 構成 | ローカルユーザー | 用途別モジュール |
+|---|---|---|
+| `uvu1-mac` | `uvu1` | 共通開発環境、個人アプリ、AeroSpace、WakaTime、Discord、個人 SSH |
+| `work-mac` | `user` | 共通開発環境、ykman、Karabiner-Elements、WezTerm nightly、Zen Twilight |
+
+両方に JetBrains Mono Nerd Font、Touch ID sudo、Finder の隠しファイル表示、英語・日本語の優先順を設定します。仕事用は Git の本人情報・署名と SSH を職場側で管理します。AI CLI は共有し、仕事用には表示と herdr フックだけを同期します。
+
+### 仕事用 Mac
+
+初回は `user` でログインし、リポジトリのルートから次を実行します。
+
+```sh
+sudo nix --extra-experimental-features 'nix-command flakes' run nix-darwin/nix-darwin-26.05#darwin-rebuild -- switch --flake .#work-mac
+export MISE_EXPERIMENTAL=1
+mise -C mise trust mise.toml
+mise -C mise install github:uvu1/dotflow
+mise -C mise x github:uvu1/dotflow@0.2.0 -- dotflow init "$PWD"
+mise -C mise x github:uvu1/dotflow@0.2.0 -- dotflow --profile macos-work update --dry-run
+mise -C mise x github:uvu1/dotflow@0.2.0 -- dotflow --profile macos-work update
+```
+
+Home Manager が選択した用途を `~/.config/dotfiles/mac-profile` に保存します。次の zsh からは両方の Mac で `dotflow update` が対応する構成を選びます。シェル統合を使わない場合は `--profile macos-work`（個人は `--profile macos`）を指定します。既存の個人 Mac を移行する最初の更新も `command dotflow --profile macos update` で実行します。
+
+### 個人 Mac
+
 Nix を導入し、Command Line Tools の Git、または Nix の Git でこの
 リポジトリを clone します。リポジトリルートで次を実行します。
 
 ```sh
 sudo nix --extra-experimental-features 'nix-command flakes' run nix-darwin/nix-darwin-26.05#darwin-rebuild -- switch --flake .#uvu1-mac
-export MISE_EXPERIMENTAL=1
-mise -C mise trust -a
-# 共有設定を配置してから、そのグローバル toolset を install する。
-mise -C mise -E unix dotfiles apply --dry-run
-mise -C mise -E unix dotfiles apply
-mise -C mise -E darwin dotfiles apply --dry-run ~/.config/karabiner ~/.config/wezterm
-mise -C mise -E darwin dotfiles apply ~/.config/karabiner ~/.config/wezterm
-mise -C mise -E unix install
-mise -C mise -E unix ls --current
+mise -C mise install
 ```
 
 二回目以降の Nix 適用は次のとおりです。
@@ -337,23 +369,14 @@ grep -qxF /home/uvu1/.nix-profile/bin/zsh /etc/shells || \
   echo /home/uvu1/.nix-profile/bin/zsh | sudo tee -a /etc/shells
 chsh -s /home/uvu1/.nix-profile/bin/zsh uvu1
 getent passwd uvu1
-export MISE_EXPERIMENTAL=1
-mise -C mise trust -a
-# 共有設定を配置してから、そのグローバル toolset を install する。
-mise -C mise -E unix dotfiles apply --dry-run
-mise -C mise -E unix dotfiles apply
-mise -C mise -E unix install
-mise -C mise -E unix ls --current
+mise -C mise install
 ```
 
 `mise --version` は `2026.6.14` 以上を返す必要があります。通常の nixpkgs 26.05 に
 含まれる古い mise ではなく、`flake.lock` で固定した nixpkgs-unstable 版を
 macOS/WSL 共通で利用します。
 
-WSL では blink.cmp の Rust fuzzy matcher をビルドするため、Home Manager が
-GCC と linker も導入します。また、Neovim のクリップボード連携に必要な
-`wl-copy` と `wl-paste` も導入します。`linker cc not found` が出た場合は
-Nix 構成を再適用した後、Neovim で blink.cmp を再ビルドします。
+blink.cmp の Rust ライブラリ、codediff のネイティブライブラリ、Treesitter パーサーは Nix がビルドします。プラグインのバージョンと内容ハッシュは `nix/tools/neovim/plugins.json` に固定します。
 
 YubiKey は Windows 側で管理します。以前に `wsl-ykman-setup` を実行した端末では、
 旧サービスと udev ルールが WSL の `/etc` に残ります。移行時に
@@ -369,8 +392,7 @@ YubiKey は Windows 側で管理します。以前に `wsl-ykman-setup` を実�
 dotflow update
 ```
 
-WSL profile は共有の `unix` 設定と Windows 向けの `wsl` 設定を配置し、
-Home Manager、AI 設定、Takumi Guard も更新します。
+WSL profile は Home Manager を適用し、Windows の WezTerm、AI 設定、Takumi Guard も更新します。
 
 ## Ubuntu (`pve-dev`)
 
@@ -382,7 +404,7 @@ NIX_CONFIG='extra-experimental-features = nix-command flakes' \
   home-manager switch --flake '.#dev@pve-dev'
 ```
 
-dotfiles の配置状況は `mise -C mise -E unix dotfiles status` で確認できます。
+適用した世代は `home-manager generations` で確認できます。
 
 ## Neovim から SSH 先を編集
 
@@ -393,15 +415,9 @@ herdr の Claude との接続は [AI 連携手順](docs/nvim-ai-integration.md) 
 ## Windows の WezTerm
 
 Windows 側に [WezTerm Nightly](https://wezterm.org/install/windows.html) を導入します。
-macOS と共通の Lua 設定と背景画像を WSL から `%USERPROFILE%/.config/wezterm/` にコピーします。
+同じ Nix 宣言から生成する Lua 設定と共通の背景画像を WSL から `%USERPROFILE%/.config/wezterm/` にコピーします。
 
-初回は WSL で配置予定を確認してから適用します。以後は WSL の `dotflow update` に含まれます。
-
-```sh
-wezterm_dir=/mnt/c/Users/uvu1/.config/wezterm
-mise -C mise -E wsl dotfiles apply --dry-run "$wezterm_dir"/{appearance.lua,keybinds.lua,resources/background.jpg,wezterm.lua}
-mise -C mise -E wsl dotfiles apply "$wezterm_dir"/{appearance.lua,keybinds.lua,resources/background.jpg,wezterm.lua}
-```
+WSL の `home-manager switch` が生成済みの設定をコピーします。`nix/tools/wezterm/default.nix` は環境ごとにフォントと起動コマンドを選び、Lua コールバックと画像は Windows から読める相対パスで参照します。
 
 WezTerm は macOS ではローカルの zsh、Windows では `wsl.exe` 経由で WSL 内の zsh を起動します。
 WezTerm のタブは Ctrl+B を押してから、t で開き、w で閉じ、1〜9 で切り替えます。
@@ -415,12 +431,11 @@ Windows 側に以前の `%USERPROFILE%/.wezterm.lua` がある場合は、移行
 nix flake check --no-build --all-systems
 nix build --no-link --dry-run '.#darwinConfigurations."uvu1-mac".config.home-manager.users.uvu1.home.path'
 export MISE_EXPERIMENTAL=1
-mise -C mise -E unix dotfiles status
-mise -C mise -E darwin dotfiles status   # macOS のみ
-mise -C mise -E wsl dotfiles status      # WSL のみ
 dotflow doctor
-mise/dotfiles/ai/scripts/check-ai-config.sh
-python3 scripts/test_project_shell.py
+generation=$(nix build --no-link --print-out-paths '.#homeConfigurations."uvu1@arch-wsl".activationPackage')
+tests/check-ai-config.sh "$generation/home-files"
+NVIM_TEST_BIN="$generation/home-path/bin/nvim" NVIM_TEST_CONFIG="$generation/home-files/.config/nvim" python3 tests/test_nvim_config.py
+python3 tests/test_migrate_mise_links.py
 ```
 
 `--dry-run` はビルド予定だけを確認します。対応する macOS 環境では `--dry-run` を外して
