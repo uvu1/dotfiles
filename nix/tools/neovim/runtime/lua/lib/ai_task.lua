@@ -79,8 +79,39 @@ local function review_context()
   return root, M.context and M.context.root == root and M.context.base or "HEAD"
 end
 
-function M.open()
+function M.toggle_review()
+  local api = vim.api
+  local get_session = require("codediff").get_session
+  local current = api.nvim_get_current_tabpage()
+
+  if get_session(current) then
+    local editor = vim.t.dotfiles_review_editor
+    if not editor or not api.nvim_tabpage_is_valid(editor) then
+      editor = vim.fn.win_getid(1, vim.fn.tabpagenr("#"))
+      editor = editor ~= 0 and api.nvim_win_get_tabpage(editor) or nil
+    end
+    if not editor or editor == current or get_session(editor) then
+      editor = vim.iter(api.nvim_list_tabpages()):find(function(tab)
+        return not get_session(tab)
+      end)
+    end
+    if editor then
+      vim.t[editor].dotfiles_review_tab = current
+      vim.t.dotfiles_review_editor = editor
+      api.nvim_set_current_tabpage(editor)
+    end
+    return
+  end
+
   local root, base = review_context()
+  local review = vim.t.dotfiles_review_tab
+  local session = review and api.nvim_tabpage_is_valid(review) and get_session(review)
+  if session and session.git_root == root then
+    vim.t[review].dotfiles_review_editor = current
+    api.nvim_set_current_tabpage(review)
+    return
+  end
+
   if base == "HEAD" and vim.system({ "git", "rev-parse", "--verify", "HEAD" }, { cwd = root }):wait().code ~= 0 then
     return require("review").open()
   end

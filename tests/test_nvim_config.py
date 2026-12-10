@@ -149,6 +149,53 @@ class ConfigurationTests(unittest.TestCase):
                      'assert(require("review.export").generate_markdown():find("example:~1", 1, true))',
                      environment={"TEST_WORKTREE": str(repo), "SSH_CONNECTION": "fixture"})
 
+    @unittest.skipUnless((LAZY / "codediff.nvim").is_dir(), "installed codediff.nvim is required")
+    def test_review_key_toggles_the_same_diff_tab(self):
+        changed = self.root / "example.txt"
+        changed.write_text("before\n")
+        for args in (
+            ["init", "-q"],
+            ["add", changed.name],
+            ["-c", "user.name=test", "-c", "user.email=test@invalid", "-c", "commit.gpgsign=false",
+             "commit", "-qm", "fixture"],
+        ):
+            subprocess.run(["git", *args], cwd=self.root, env=self.env, check=True)
+        changed.write_text("after\n")
+
+        self.run_lua(r"""
+            vim.cmd.cd(vim.env.HOME)
+            vim.cmd.edit("example.txt")
+            vim.opt.rtp:prepend(vim.env.TEST_CODEDIFF)
+            vim.g.mapleader = " "
+            local spec = require("plugins.task-review")[1]
+            local plugin = spec.dependencies[1]
+            plugin.init()
+            vim.cmd.runtime("plugin/codediff.lua")
+            local codediff = require("codediff")
+            codediff.setup(plugin.opts)
+            local key = vim.iter(spec.keys):find(function(map) return map[1] == "<leader>dv" end)
+            vim.keymap.set("n", key[1], key[2])
+            local function toggle()
+              vim.api.nvim_feedkeys(" dv", "mx", false)
+            end
+
+            local editor = vim.api.nvim_get_current_tabpage()
+            toggle()
+            assert(vim.wait(3000, function() return codediff.get_session() ~= nil end))
+            local review = vim.api.nvim_get_current_tabpage()
+            assert(review ~= editor)
+            toggle()
+            assert(vim.api.nvim_get_current_tabpage() == editor)
+            toggle()
+            assert(vim.api.nvim_get_current_tabpage() == review)
+            assert(#vim.api.nvim_list_tabpages() == 2)
+
+            vim.cmd.tabclose()
+            toggle()
+            assert(vim.wait(3000, function() return codediff.get_session() ~= nil end))
+            assert(vim.api.nvim_get_current_tabpage() ~= review)
+        """, environment={"TEST_CODEDIFF": str(LAZY / "codediff.nvim")})
+
     def test_project_mise_is_available_over_ssh(self):
         self.run_lua(
             'vim.fn.executable = function(name) return name == "mise" and 1 or 0 end; '

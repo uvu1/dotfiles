@@ -39,7 +39,7 @@ return {
       keymaps = { send_sidekick = false },
     },
     keys = {
-      { "<leader>dv", task.open, desc = "Review changes" },
+      { "<leader>dv", task.toggle_review, desc = "Toggle review tab" },
       { "<leader>av", task.send_review, desc = "Paste review into task AI" },
     },
   },
