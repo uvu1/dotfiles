@@ -14,7 +14,7 @@ in
     (plugin "mise" {
       inline = "eval \"$(mise activate zsh)\"";
     })
-    (plugin "dotflow" { inline = builtins.readFile ./dotflow.zsh; })
+    (plugin "dotflow" { inline = "eval \"$(dotflow shell-init zsh)\"\n"; })
     (plugin "direnv" {
       inline = "eval \"$(direnv hook zsh)\"";
     })
