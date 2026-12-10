@@ -9,7 +9,7 @@ in ''
   if ! ${pkgs.diffutils}/bin/cmp -s ${source} ${dest}; then
     (
       if [[ -L ${dir} || -L ${dest} ]]; then
-        echo "Existing link at ${target}; check bootstrap/migrate-mise-links.py before switching." >&2
+        echo "Check ${target} and its parent directory for symlinks before switching." >&2
         exit 1
       fi
       if [[ -v DRY_RUN ]]; then

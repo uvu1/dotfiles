@@ -12,7 +12,7 @@ Windows には WezTerm の設定と背景画像だけを WSL から配布しま�
 - `nix/tools/<tool>/`: ツールの Nix 定義、Lua・シェル実装、素材
 - `nix/lib/`: 複数の環境で使うファイル配置処理
 - `mise/mise.toml`: dotflow の初回導入
-- `bootstrap/`: 旧 mise リンクの初回移行と WSL の初期設定
+- `bootstrap/`: Mac の dotflow 導入と WSL の初期設定
 - `tests/`: 生成した設定とツールの動作検証
 - `docs/`: 運用手順とコンポーネントの注意点
 
@@ -192,19 +192,6 @@ cd $(mktemp -d) && printf 'source "https://rubygems.org"\ngem "hola-takumi", "0.
 | `vm` | `dev@pve-dev` |
 
 `dotflow rebuild` は手元の作業ツリーを適用します。新規ファイルを Git flake に含めるには `git add -N <path>` などで登録します。`dotflow update` は branch・origin・作業ツリーを確認し、`origin/master` へ fast-forward してから同じ処理を実行します。どちらも Nix の switch 成功後にホームで `mise install` を実行します。適用予定は `--dry-run` で確認できます。
-
-### 旧 mise 配布からの初回切り替え
-
-既存環境では、新しい世代のビルド後、初回の switch より前に以下を実行します。対象をまずプレビューします。次に同じ対象を端末の `~/.local/state/dotfiles/mise-backup-*` に退避します。個人用の旧 `~/.gitconfig` は、指定した世代と設定値がすべて一致するときだけ退避します。職場の Git/SSH 設定やローカルの上書きは保持します。旧環境へ戻す場合は旧リビジョンの配置を復元してから、退避したリンクを元の相対位置へ戻します。リンク先が消えた端末でもプレビューと退避が可能です。
-
-```sh
-# WSL の例。VM は `dev@pve-dev` を指定する。
-generation=$(nix build --no-link --print-out-paths '.#homeConfigurations."uvu1@arch-wsl".activationPackage')
-python3 bootstrap/migrate-mise-links.py --generation "$generation"
-python3 bootstrap/migrate-mise-links.py --generation "$generation" --apply
-```
-
-macOS のビルド属性は個人用が `.#darwinConfigurations.uvu1-mac.config.home-manager.users.uvu1.home.activationPackage`、仕事用が `.#darwinConfigurations.work-mac.config.home-manager.users.user.home.activationPackage` です。
 
 ### dotflow の初回登録と v0.2.0 からの更新
 
@@ -410,7 +397,6 @@ dotflow doctor
 generation=$(nix build --no-link --print-out-paths '.#homeConfigurations."uvu1@arch-wsl".activationPackage')
 tests/check-ai-config.sh "$generation/home-files"
 NVIM_TEST_BIN="$generation/home-path/bin/nvim" NVIM_TEST_CONFIG="$generation/home-files/.config/nvim" python3 tests/test_nvim_config.py
-python3 tests/test_migrate_mise_links.py
 ```
 
 `--dry-run` はビルド予定だけを確認します。対応する macOS 環境では `--dry-run` を外して
