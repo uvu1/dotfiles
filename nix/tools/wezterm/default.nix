@@ -1,0 +1,84 @@
+{ config, lib, pkgs, wsl, ... }:
+let
+  settings = {
+    use_fancy_tab_bar = false;
+    tab_bar_at_bottom = false;
+    hide_tab_bar_if_only_one_tab = false;
+    show_new_tab_button_in_tab_bar = false;
+    show_close_tab_button_in_tabs = false;
+    tab_max_width = 32;
+    initial_cols = 120;
+    initial_rows = 32;
+    font_size = if wsl then 14 else 18;
+    font = lib.generators.mkLuaInline ("wezterm.font_with_fallback(" + lib.generators.toLua {} [
+      { family = "JetBrains Mono"; weight = "Medium"; }
+      (if wsl then { family = "Hiragino Maru Gothic ProN"; } else { family = "Hiragino Sans"; weight = "Medium"; })
+    ] + ")");
+    text_background_opacity = 0.9;
+    macos_window_background_blur = 20;
+    background = [
+      { source.Color = "#121212"; width = "100%"; height = "100%"; opacity = if wsl then 0.99 else 0.9; }
+      {
+        source.File = lib.generators.mkLuaInline ''wezterm.config_dir .. "/resources/background.jpg"'';
+        opacity = 0.12; vertical_align = "Middle"; horizontal_align = "Center";
+      }
+    ];
+    default_cursor_style = "SteadyBar";
+    window_content_alignment = { horizontal = "Center"; vertical = "Center"; };
+    use_ime = true;
+    window_decorations = "RESIZE";
+    enable_tab_bar = true;
+    window_close_confirmation = "NeverPrompt";
+    default_prog = if wsl
+      then [ "wsl.exe" "--cd" "~" "--exec" "${config.home.homeDirectory}/.nix-profile/bin/zsh" "-il" ]
+      else [ "/bin/zsh" "-il" ];
+  } // (if wsl then { allow_win32_input_mode = false; } else {
+    send_composed_key_when_left_alt_is_pressed = false;
+    native_macos_fullscreen_mode = true;
+  });
+  files = {
+    "appearance.lua" = ./title.lua;
+    "keybinds.lua" = pkgs.writeText "keybinds.lua" ''
+      local wezterm = require("wezterm")
+      local act = wezterm.action
+      return function(config)
+        local keys = ${lib.generators.toLua {} (import ./keys.nix {
+          inherit lib; prefixKey = import ../herdr/prefix.nix;
+        })}
+        for key, value in pairs(keys) do config[key] = value end
+      end
+    '';
+    "resources/background.jpg" = ./background.jpg;
+    "wezterm.lua" = pkgs.writeText "wezterm.lua" ''
+      local wezterm = require("wezterm")
+      local config = wezterm.config_builder()
+      for key, value in pairs(${lib.generators.toLua {} settings}) do config[key] = value end
+      wezterm.on("gui-startup", function(cmd)
+        cmd = cmd or {}
+        if not cmd.args then
+          cmd.args = { table.unpack(config.default_prog) }
+          table.insert(cmd.args, "-c")
+          table.insert(cmd.args, [[herdr; exec "$0" -il]])
+        end
+        local _, _, window = wezterm.mux.spawn_window(cmd)
+        ${lib.optionalString (!wsl) "window:gui_window():toggle_fullscreen()"}
+      end)
+      local appearance = wezterm.config_dir .. "/appearance.lua"
+      local keybinds = wezterm.config_dir .. "/keybinds.lua"
+      wezterm.add_to_config_reload_watch_list(appearance)
+      wezterm.add_to_config_reload_watch_list(keybinds)
+      dofile(appearance)(config, ${lib.boolToString wsl})
+      dofile(keybinds)(config)
+      return config
+    '';
+  };
+  winDir = "/mnt/c/Users/${config.home.username}/.config/wezterm";
+in
+{
+  xdg.configFile = lib.optionalAttrs (!wsl) (lib.mapAttrs' (name: source:
+    lib.nameValuePair "wezterm/${name}" { inherit source; }) files);
+  home.activation.windowsWezTerm = lib.mkIf wsl (config.lib.dag.entryAfter [ "writeBoundary" ]
+    (lib.concatStrings (lib.mapAttrsToList (name: source:
+      (import ../../lib/install-file.nix { inherit pkgs lib; }) source "${winDir}/${name}"
+    ) files)));
+}

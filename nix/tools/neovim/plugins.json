@@ -1,0 +1,200 @@
+{
+  "blink.cmp": {
+    "repo": "saghen/blink.cmp",
+    "rev": "d33327a0ed7bfe3cd5dfa2fdd2738ad74f9e0ea3",
+    "hash": "sha256-wVto2WUtYh0zoeIytm/pisRG8DBNfSCDJZqcQBQ/Id8=",
+    "branch": "main"
+  },
+  "blink.lib": {
+    "repo": "saghen/blink.lib",
+    "rev": "5876dd95deeb70aadbe9f1c0b7117a135061cdac",
+    "hash": "sha256-FsDcgBiD3fl0EO1advAoQBbA2HY1p8Ja7lwhmpB++Zc=",
+    "branch": "main"
+  },
+  "claudecode.nvim": {
+    "repo": "coder/claudecode.nvim",
+    "rev": "2390c6e45c4789072c293ac69de051d169668b29",
+    "hash": "sha256-oMBPSRQFDmJ9Lq+ZP8vFMHaocm4sPX3D/orVMNwVXuM=",
+    "branch": "main"
+  },
+  "codediff.nvim": {
+    "repo": "esmuellert/codediff.nvim",
+    "rev": "5e9cbc13c5b542813a43217cb2d8d4cd30854899",
+    "hash": "sha256-bJHlW5uGUfaopIaKSebqYiAS6w+ia+dJbxfeP35dXkc=",
+    "branch": "main"
+  },
+  "conform.nvim": {
+    "repo": "stevearc/conform.nvim",
+    "rev": "619363c30309d29ffa631e67c8183f2a72caa373",
+    "hash": "sha256-pMWvC7sqOFjsMUhxTzMcoSifn7E5CVindvQVl9dEfB8=",
+    "branch": "master"
+  },
+  "cord.nvim": {
+    "repo": "vyfor/cord.nvim",
+    "rev": "d1e27723fc229b62545c9eab085a80d1ad12868b",
+    "hash": "sha256-zQNkfw3YrEvs9JMgC5UnVE09S/bCIRT+R1j4KaAA0Kc=",
+    "branch": "master"
+  },
+  "diffview.nvim": {
+    "repo": "sindrets/diffview.nvim",
+    "rev": "4516612fe98ff56ae0415a259ff6361a89419b0a",
+    "hash": "sha256-SX+ybIzL/w6uyCy4iZKnWnzTFwqB1oXSgyYVAdpdKi8=",
+    "branch": "main"
+  },
+  "flash.nvim": {
+    "repo": "folke/flash.nvim",
+    "rev": "b6346946d10d07998efee029fb0f7a593806d0cd",
+    "hash": "sha256-1v2+iq4/TnJq37iiGedIKFf6PxlTHQac8RXECZ2HYdM=",
+    "branch": "main"
+  },
+  "friendly-snippets": {
+    "repo": "rafamadriz/friendly-snippets",
+    "rev": "6cd7280adead7f586db6fccbd15d2cac7e2188b9",
+    "hash": "sha256-FzApcTbWfFkBD9WsYMhaCyn6ky8UmpUC2io/co/eByM=",
+    "branch": "main"
+  },
+  "gitsigns.nvim": {
+    "repo": "lewis6991/gitsigns.nvim",
+    "rev": "31d6fb2d618bca1482b9f274751ead5f03461408",
+    "hash": "sha256-dtfk6Fiq71jxTfJBO+ptjT54uUbiv9QAN3V7/sEuGUw=",
+    "branch": "main"
+  },
+  "kawaii-theme.nvim": {
+    "repo": "uvu1/kawaii-theme.nvim",
+    "rev": "767eab09c15ebeaf6625b60c97acc32827d4c978",
+    "hash": "sha256-EMuqpMVSVIetns6WVJMcQ33VMvLABQsfin/4OF6fG4o=",
+    "branch": "main"
+  },
+  "lazy.nvim": {
+    "repo": "folke/lazy.nvim",
+    "rev": "85c7ff3711b730b4030d03144f6db6375044ae82",
+    "hash": "sha256-h5404njTAfqMJFQ3MAr2PWSbV81eS4aIs0cxAXkT0EM=",
+    "branch": "main"
+  },
+  "leetcode.nvim": {
+    "repo": "kawre/leetcode.nvim",
+    "rev": "4e8b3683940a8377379ce9398e7f329e3560b42c",
+    "hash": "sha256-82ppJQURAJcffgWwPHjrU9hROIKgk1hVITxNTzGtY5o=",
+    "branch": "master"
+  },
+  "lualine.nvim": {
+    "repo": "nvim-lualine/lualine.nvim",
+    "rev": "221ce6b2d999187044529f49da6554a92f740a96",
+    "hash": "sha256-6PjGu30Ed4/e/HQ3mIFQuUOxcCiti/71jjlMsjN7EoA=",
+    "branch": "master"
+  },
+  "mini.icons": {
+    "repo": "nvim-mini/mini.icons",
+    "rev": "98faae31e9be1cc054ae63485e58ceb185efcad0",
+    "hash": "sha256-LgtNmg81TypobCLgdzU6C9c0ENIAHhYQE4znoSOrhVs=",
+    "branch": "main"
+  },
+  "mini.pairs": {
+    "repo": "nvim-mini/mini.pairs",
+    "rev": "b1c5a726921b7a8c9321e9a7a208aa0571de5810",
+    "hash": "sha256-PxtB01LKAZYED4Bb7zEgLy2+DDKZNOWQ5vE1a6Cqb2I=",
+    "branch": "main"
+  },
+  "mini.splitjoin": {
+    "repo": "nvim-mini/mini.splitjoin",
+    "rev": "9301717c7612ccb72e89629df89416585dd54c9b",
+    "hash": "sha256-BGg/RMBRzXMq0TnlkhKgoGfT+RRI5mcIVL+fkZMVMek=",
+    "branch": "main"
+  },
+  "noice.nvim": {
+    "repo": "folke/noice.nvim",
+    "rev": "7bfd942445fb63089b59f97ca487d605e715f155",
+    "hash": "sha256-FKzhFVmPxshDV4mWpD3LofjRpd6pXesf9QQei1s5rAo=",
+    "branch": "main"
+  },
+  "nui.nvim": {
+    "repo": "MunifTanjim/nui.nvim",
+    "rev": "de740991c12411b663994b2860f1a4fd0937c130",
+    "hash": "sha256-41slmnvt1z7sCxvpiVuFmQ9g7eCaxQi1dDCL3AxSL1A=",
+    "branch": "main"
+  },
+  "nvim-lint": {
+    "repo": "mfussenegger/nvim-lint",
+    "rev": "a219b2c9e5b4765e5c845aba119dad55806fcaf1",
+    "hash": "sha256-pABhzTRkcxAT/ELeltz47eCAKCnzdoCtc2QRu3wm0xU=",
+    "branch": "master"
+  },
+  "nvim-lspconfig": {
+    "repo": "neovim/nvim-lspconfig",
+    "rev": "7ab79bb1b57160a537f427ac8a6026102f12b701",
+    "hash": "sha256-DP6osN9M8wTYqIAmTX6R+wzoSV3BhFonDjPZd3Kv0y4=",
+    "branch": "master"
+  },
+  "nvim-surround": {
+    "repo": "kylechui/nvim-surround",
+    "rev": "8b47db616ef658b8fc27e61db2896aa2f40134de",
+    "hash": "sha256-1aMDbmzCvOP5da/IUq0+B8GqkwvaMqfXAp9Q+MyIUZ0=",
+    "branch": "main"
+  },
+  "nvim-treesitter": {
+    "repo": "nvim-treesitter/nvim-treesitter",
+    "rev": "61df84986b4b4ec469ee745a182e433d49f8c27e",
+    "hash": "sha256-h0O7KX8rIAhOW5MxQPvw9MeTNsjBxP2JuS/9sgcfzrw=",
+    "branch": "main"
+  },
+  "nvim-treesitter-context": {
+    "repo": "nvim-treesitter/nvim-treesitter-context",
+    "rev": "b311b30818951d01f7b4bf650521b868b3fece16",
+    "hash": "sha256-2FkJvQMN0ktaNiyVLjcUUBvQNW9VHY6X4FscI1U3QhY=",
+    "branch": "master"
+  },
+  "nvim-treesitter-textobjects": {
+    "repo": "nvim-treesitter/nvim-treesitter-textobjects",
+    "rev": "898ee307df58f854d11cd7edd06472574d48014e",
+    "hash": "sha256-naZ+p5RrC+uUyFRaksmozDfNgJRifff+9TDWx79DCPk=",
+    "branch": "main"
+  },
+  "plenary.nvim": {
+    "repo": "nvim-lua/plenary.nvim",
+    "rev": "74b06c6c75e4eeb3108ec01852001636d85a932b",
+    "hash": "sha256-nkfETDkPiE+Kd2BWYZijgUp9bP8RgFwRmvqJz2BMuq4=",
+    "branch": "master"
+  },
+  "rainbow-delimiters.nvim": {
+    "repo": "HiPhish/rainbow-delimiters.nvim",
+    "rev": "a798325b7f36acc62741d1029930a7b96d4dd4bf",
+    "hash": "sha256-UYewAQMzEdKyIF7zq1aCyZXYCuWmCTePuDacpkzVXsc=",
+    "branch": "master"
+  },
+  "review.nvim": {
+    "repo": "georgeguimaraes/review.nvim",
+    "rev": "0a379fae01709645956005f76c4650b7740931a3",
+    "hash": "sha256-VT5bGxbeIAWROcRNwx1HGOAP/CTMrZvqb+i2mcCDX7M=",
+    "branch": "main"
+  },
+  "schemastore.nvim": {
+    "repo": "b0o/schemastore.nvim",
+    "rev": "19e40cef03a380bfb578793a08222826118664dd",
+    "hash": "sha256-gTaoqBw5AAdbxb//hDG92gYe0dMuVu6NU9xyi6Os1Nc=",
+    "branch": "main"
+  },
+  "snacks.nvim": {
+    "repo": "folke/snacks.nvim",
+    "rev": "882c996cf28183f4d63640de0b4c02ec886d01f2",
+    "hash": "sha256-gU0XjCcnmZNwZ/erukA8miBiMKaSsSiInLtiv+OyEJI=",
+    "branch": "main"
+  },
+  "ts-comments.nvim": {
+    "repo": "folke/ts-comments.nvim",
+    "rev": "a59d6092213447450191122c9346f309161504cb",
+    "hash": "sha256-uqFE+EXQt6+UqwxVRdgk7oY05DPo5sV1q9KvvE1xVGk=",
+    "branch": "main"
+  },
+  "vim-wakatime": {
+    "repo": "wakatime/vim-wakatime",
+    "rev": "98cb7a8a09f8a0cb225b5955bf491ffb9860569f",
+    "hash": "sha256-sPyd0R13QPKCsvFdcH4zHGr2judAhmBtdOJS1S2eJ+4=",
+    "branch": "master"
+  },
+  "which-key.nvim": {
+    "repo": "folke/which-key.nvim",
+    "rev": "3aab2147e74890957785941f0c1ad87d0a44c15a",
+    "hash": "sha256-rKaYnXM4gRkkF/+xIFm2oCZwtAU6CeTdRWU93N+Jmbc=",
+    "branch": "main"
+  }
+}

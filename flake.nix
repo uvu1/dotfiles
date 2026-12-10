@@ -8,6 +8,11 @@
 
     neovim-nightly-overlay.url = "github:nix-community/neovim-nightly-overlay";
 
+    nixvim = {
+      url = "github:nix-community/nixvim/nixos-26.05";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     home-manager = {
       url = "github:nix-community/home-manager/release-26.05";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -32,42 +37,35 @@
     let
       linuxSystem = "x86_64-linux";
       darwinSystem = "aarch64-darwin";
-      linuxHome = { username, homeDirectory, wsl }: home-manager.lib.homeManagerConfiguration {
+      linuxHome = profile: home-manager.lib.homeManagerConfiguration {
         pkgs = import nixpkgs { system = linuxSystem; };
-        extraSpecialArgs = { inherit inputs wsl; };
-        modules = [
-          ./nix/home.nix
-          {
-            home = { inherit username homeDirectory; };
-          }
-        ];
+        extraSpecialArgs = { inherit inputs; workMac = false; };
+        modules = [ profile ];
       };
-    in
-    {
-      darwinConfigurations."uvu1-mac" = nix-darwin.lib.darwinSystem {
+      mac = profile: nix-darwin.lib.darwinSystem {
         system = darwinSystem;
         specialArgs = { inherit inputs; };
         modules = [
-          ./nix/darwin.nix
+          profile
           inputs.nix-homebrew.darwinModules.nix-homebrew
           home-manager.darwinModules.home-manager
         ];
       };
-
+    in
+    {
+      darwinConfigurations = {
+        uvu1-mac = mac ./nix/profiles/darwin-personal.nix;
+        work-mac = mac ./nix/profiles/darwin-work.nix;
+      };
       homeConfigurations = {
-        "uvu1@arch-wsl" = linuxHome {
-          username = "uvu1";
-          homeDirectory = "/home/uvu1";
-          wsl = true;
-        };
-        "dev@pve-dev" = linuxHome {
-          username = "dev";
-          homeDirectory = "/home/dev";
-          wsl = false;
-        };
+        "uvu1@arch-wsl" = linuxHome ./nix/profiles/wsl.nix;
+        "dev@pve-dev" = linuxHome ./nix/profiles/vm.nix;
       };
 
-      checks.${darwinSystem}.darwin-system = self.darwinConfigurations."uvu1-mac".system;
+      checks.${darwinSystem} = {
+        darwin-system = self.darwinConfigurations."uvu1-mac".system;
+        work-mac = self.darwinConfigurations.work-mac.system;
+      };
       checks.${linuxSystem} = {
         home-activation = self.homeConfigurations."uvu1@arch-wsl".activationPackage;
         pve-dev-home-activation = self.homeConfigurations."dev@pve-dev".activationPackage;
