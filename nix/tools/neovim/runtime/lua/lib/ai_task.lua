@@ -223,11 +223,74 @@ function M.share_file()
   M.paste(path)
 end
 
+local function send_approval(root, base)
+  local codediff = require("codediff")
+  local tab = vim.api.nvim_get_current_tabpage()
+  if not codediff.get_session(tab) then
+    tab = vim.t.dotfiles_review_tab or tab
+  end
+  local explorer = require("review.hooks").get_explorer(tab)
+  if not explorer or explorer.data.git_root ~= root then
+    return vim.notify("先に Space d v でレビューを開いてください", vim.log.levels.WARN)
+  end
+
+  local files = codediff.get_files(tab)
+  if #files == 0 then
+    return vim.notify("レビュー対象のファイルがありません", vim.log.levels.WARN)
+  end
+  local reviewed = require("review.reviewed")
+  local checked_paths = {}
+  for _, file in ipairs(files) do
+    if not reviewed.is_reviewed(explorer, file) then
+      return vim.notify("未確認のファイルがあります", vim.log.levels.WARN)
+    end
+    checked_paths[file.path] = true
+    if file.old_path then
+      checked_paths[file.old_path] = true
+    end
+  end
+
+  local revision = vim.system({ "git", "rev-parse", "--verify", base .. "^{commit}" }, { cwd = root }):wait()
+  local commit = revision.code == 0 and vim.trim(revision.stdout) or nil
+  if
+    (not commit and base ~= "HEAD")
+    or explorer.data.base_revision ~= commit
+    or (explorer.data.target_revision and explorer.data.target_revision ~= "WORKING")
+  then
+    return vim.notify("Space d v で作業ツリーのレビューを開き直してください", vim.log.levels.WARN)
+  end
+
+  -- CodeDiff updates its file list asynchronously. Check for files added since the last refresh.
+  local diff = { "git", "diff", "--name-only", "--no-renames", "-z" }
+  local commands = {
+    commit and vim.list_extend(vim.deepcopy(diff), { commit, "--" }) or diff,
+    { "git", "ls-files", "--others", "--exclude-standard", "-z" },
+  }
+  if not commit then
+    commands[#commands + 1] = vim.list_extend(vim.deepcopy(diff), { "--cached", "--" })
+  end
+  for _, command in ipairs(commands) do
+    local result = vim.system(command, { cwd = root }):wait()
+    if result.code ~= 0 then
+      return vim.notify("レビュー対象の変更を確認できませんでした", vim.log.levels.WARN)
+    end
+    for path in vim.gsplit(result.stdout, "\0", { plain = true, trimempty = true }) do
+      if not checked_paths[path] then
+        codediff.refresh(tab)
+        return vim.notify("未確認のファイルがあります", vim.log.levels.WARN)
+      end
+    end
+  end
+  M.paste("レビューOKです。今回レビューした変更をコミットして大丈夫です。")
+end
+
 function M.send_review()
   local root, base = review_context()
   local store = require("review.store")
   store.load()
-  assert(store.count() > 0, "レビューコメントがありません")
+  if store.count() == 0 then
+    return send_approval(root, base)
+  end
   local parts = { require("review.export").generate_markdown() }
   for i, comment in ipairs(store.get_all()) do
     if comment.line > 0 then

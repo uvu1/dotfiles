@@ -149,23 +149,30 @@ class ConfigurationTests(unittest.TestCase):
                      'assert(require("review.export").generate_markdown():find("example:~1", 1, true))',
                      environment={"TEST_WORKTREE": str(repo), "SSH_CONNECTION": "fixture"})
 
-    @unittest.skipUnless((LAZY / "codediff.nvim").is_dir(), "installed codediff.nvim is required")
-    def test_review_key_toggles_the_same_diff_tab(self):
-        changed = self.root / "example.txt"
-        changed.write_text("before\n")
+    @unittest.skipUnless(all((LAZY / plugin).is_dir() for plugin in ("codediff.nvim", "review.nvim")),
+                         "installed codediff.nvim and review.nvim are required")
+    def test_review_keys_toggle_the_diff_and_send_review_results(self):
+        repo = self.root / "project"
+        repo.mkdir()
+        changed = repo / "example.txt"
+        second = repo / "second.txt"
+        for file in (changed, second):
+            file.write_text("before\n")
         for args in (
             ["init", "-q"],
-            ["add", changed.name],
+            ["add", changed.name, second.name],
             ["-c", "user.name=test", "-c", "user.email=test@invalid", "-c", "commit.gpgsign=false",
              "commit", "-qm", "fixture"],
         ):
-            subprocess.run(["git", *args], cwd=self.root, env=self.env, check=True)
-        changed.write_text("after\n")
+            subprocess.run(["git", *args], cwd=repo, env=self.env, check=True)
+        for file in (changed, second):
+            file.write_text("after\n")
 
         self.run_lua(r"""
-            vim.cmd.cd(vim.env.HOME)
+            vim.cmd.cd(vim.env.TEST_WORKTREE)
             vim.cmd.edit("example.txt")
             vim.opt.rtp:prepend(vim.env.TEST_CODEDIFF)
+            vim.opt.rtp:prepend(vim.env.TEST_REVIEW)
             vim.g.mapleader = " "
             local spec = require("plugins.task-review")[1]
             local plugin = spec.dependencies[1]
@@ -173,10 +180,22 @@ class ConfigurationTests(unittest.TestCase):
             vim.cmd.runtime("plugin/codediff.lua")
             local codediff = require("codediff")
             codediff.setup(plugin.opts)
-            local key = vim.iter(spec.keys):find(function(map) return map[1] == "<leader>dv" end)
-            vim.keymap.set("n", key[1], key[2])
+            require("review").setup(spec.opts)
+            for _, key in ipairs(spec.keys) do
+              vim.keymap.set("n", key[1], key[2])
+            end
+            local messages = {}
+            require("lib.ai_task").paste = function(message) table.insert(messages, message) end
             local function toggle()
               vim.api.nvim_feedkeys(" dv", "mx", false)
+            end
+            local function focus_diff(path)
+              assert(vim.wait(3000, function()
+                local modified = codediff.get_session().modified
+                if modified.path ~= path or not modified.winid then return false end
+                vim.api.nvim_set_current_win(modified.winid)
+                return vim.fn.maparg("<Space>aa", "n", false, true).buffer == 1
+              end))
             end
 
             local editor = vim.api.nvim_get_current_tabpage()
@@ -190,11 +209,38 @@ class ConfigurationTests(unittest.TestCase):
             assert(vim.api.nvim_get_current_tabpage() == review)
             assert(#vim.api.nvim_list_tabpages() == 2)
 
+            assert(codediff.select_file("example.txt"))
+            focus_diff("example.txt")
+            vim.api.nvim_feedkeys(" aa", "mx", false)
+            focus_diff("second.txt")
+            local explorer = require("review.hooks").get_explorer(review)
+            local files = codediff.get_files(review)
+            local first = vim.iter(files):find(function(file) return file.path == "example.txt" end)
+            assert(require("review.reviewed").is_reviewed(explorer, first))
+
+            vim.api.nvim_feedkeys(" av", "mx", false)
+            assert(#messages == 0)
+
+            vim.api.nvim_feedkeys(" aa", "mx", false)
+            vim.api.nvim_feedkeys(" av", "mx", false)
+            assert(#messages == 1 and messages[1]:find("レビューOK", 1, true))
+
+            vim.fn.writefile({ "new change" }, "untracked.txt")
+            vim.api.nvim_feedkeys(" av", "mx", false)
+            assert(#messages == 1)
+
+            local store = require("review.store")
+            store.add("example.txt", 1, "issue", "Fix this line", nil, "new")
+            vim.api.nvim_feedkeys(" av", "mx", false)
+            assert(#messages == 2 and messages[2]:find("Fix this line", 1, true))
+
             vim.cmd.tabclose()
             toggle()
             assert(vim.wait(3000, function() return codediff.get_session() ~= nil end))
             assert(vim.api.nvim_get_current_tabpage() ~= review)
-        """, environment={"TEST_CODEDIFF": str(LAZY / "codediff.nvim")})
+        """, environment={"TEST_CODEDIFF": str(LAZY / "codediff.nvim"),
+                          "TEST_REVIEW": str(LAZY / "review.nvim"),
+                          "TEST_WORKTREE": str(repo)})
 
     def test_project_mise_is_available_over_ssh(self):
         self.run_lua(
@@ -355,15 +401,12 @@ class ConfigurationTests(unittest.TestCase):
                     'assert(vim.fn.exists(":RemoteSSHFSConnect") == 0); '
                     'assert(vim.fn.maparg("<Space>mc", "n") == ":connect ssh://"); '
                     'local plugins=require("lazy.core.config").plugins; '
-                    'for _, name in ipairs({"aerial.nvim","nvim-ufo","toggleterm.nvim","tiny-inline-diagnostic.nvim","promise-async","neotest","nvim-dap","overseer.nvim"}) do '
+                    'for _, name in ipairs({"aerial.nvim","claudecode.nvim","nvim-ufo","toggleterm.nvim","tiny-inline-diagnostic.nvim","promise-async","neotest","nvim-dap","overseer.nvim"}) do '
                     'assert(plugins[name]==nil, name); end; '
                     'assert(vim.diagnostic.config().virtual_text and not vim.diagnostic.config().virtual_lines); '
-                    'if not environment.remote then '
-                    'local cc=require("claudecode"); assert(cc.state.initialized and cc.state.server); '
-                    'assert(cc.state.config.terminal.provider=="none"); '
-                    'for _, key in ipairs({"ac","af","ar","aC","am"}) do '
+                    'for _, key in ipairs({"aa","ac","ad","af","ar","at","aC","am"}) do '
                     'assert(vim.fn.maparg("<Space>" .. key,"n")==""); end; '
-                    'else assert(not package.loaded.claudecode); end; '
+                    'assert(vim.fn.exists(":AITask") == 2); '
                     'assert(vim.fn.maparg("<Space>tt","n")~=""); '
                     'for _, buf in ipairs(vim.api.nvim_list_bufs()) do '
                     'assert(vim.bo[buf].buftype~="terminal", "embedded terminal was created"); end; '

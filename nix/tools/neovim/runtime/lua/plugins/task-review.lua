@@ -32,11 +32,14 @@ return {
         assert(#opts.fargs == 2, "使い方: :AITask {claude|codex|opencode} {新規ブランチ名}")
         task.start(unpack(opts.fargs))
       end, { nargs = "*" })
-      vim.keymap.set("n", "<leader>at", "<cmd>AITask<cr>", { desc = "Start AI task" })
     end,
     opts = {
       export = { clear_on_close = false, clipboard = false },
-      keymaps = { send_sidekick = false },
+      keymaps = {
+        send_sidekick = false,
+        readonly_toggle_reviewed = "<leader>aa",
+        toggle_reviewed = "<leader>aa",
+      },
     },
     keys = {
       { "<leader>dv", task.toggle_review, desc = "Toggle review tab" },

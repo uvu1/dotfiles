@@ -2,7 +2,7 @@
 let
   # Lua modules below implement callbacks, project discovery and custom UI.
   modules = [
-    "blink" "claudecode" "colorscheme" "conform" "diffview" "flash" "gitsigns"
+    "blink" "colorscheme" "conform" "diffview" "flash" "gitsigns"
     "lsp" "lualine" "mini" "noice" "nvim-lint" "snacks" "surround" "task-review"
     "treesitter" "treesitter-textobjects" "whichkey"
   ] ++ lib.optional (!workMac) "cord";

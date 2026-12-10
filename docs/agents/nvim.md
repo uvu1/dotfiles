@@ -62,8 +62,8 @@ nix flake check --no-build --all-systems
 ```
 
 テストは隔離した HOME とローカルの固定済みプラグインを使う。SSH 接続、パッケージ導入、
-競プロの実テスト・提出、実際の Claude との通信はしない。Claude サーバーの起動・停止と
-lockfile の書込みも隔離環境内に限定する。
+競プロの実テスト・提出、実際の AI CLI との通信はしない。
+lockfile の書込みは隔離環境内に限定する。
 
 LSP が起動しない場合は、`command -v <server>`、`mise x -C <project> -- <server> --version`、
 `:LspLog`、`:checkhealth vim.lsp` の順で確認する。整形は `:ConformInfo`、lint は採用設定と

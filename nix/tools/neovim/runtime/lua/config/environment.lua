@@ -42,9 +42,6 @@ function M.spec()
     spec[#spec + 1] = { "wakatime/vim-wakatime", enabled = false }
     spec[#spec + 1] = { "vyfor/cord.nvim", enabled = false }
   end
-  if M.remote then
-    spec[#spec + 1] = { "claudecode.nvim", enabled = false }
-  end
   return spec
 end
 
