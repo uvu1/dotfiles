@@ -64,6 +64,10 @@ in
       export LANG=C.UTF-8
       export BROWSER=wslview
     '';
+
+    # Vault を macOS と同じパスで参照する（nvim の lib/arai60.lua が使う）。
+    "repo/github.com/uvu1/obsidian.md".source =
+      config.lib.file.mkOutOfStoreSymlink "/mnt/f/repo/github.com/uvu1/obsidian.md";
   } // pkgs.lib.mapAttrs' (name: target:
     pkgs.lib.nameValuePair ".local/bin/${name}" {
       executable = true;

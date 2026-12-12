@@ -11,6 +11,7 @@ Neovim は 0.13 以降専用。手元は `flake.lock`、プラグインは `nix/
 - `lib/project.lua`: formatter / lint の採用設定や bundle の探索。診断集計のプロジェクト範囲とは別の責務。
 - `lib/mise.lua`: プロジェクト処理系で LSP / lint を実行するための argv と環境。単なる汎用 wrapper に統合しない。
 - `lib/python.lua`: 有効化済み venv → プロジェクトの `.venv` / `venv` → mise の順で Python を解決。ステータスラインの版表示に使う。
+- `lib/arai60.lua`: leetcode.nvim で解く Arai60 の問題を `~/repo/github.com/uvu1/arai60` の step ごとのコードと Vault のメモに記録する。保存先と提出結果は公開フックが無いため `Question.path` と `interpreter.run` を包んでいる。leetcode.nvim の rev を上げたら `tests/test_nvim_config.py` の Arai60 テストで確認する。
 - `statusline/`: ウィンドウの対象、プロジェクト内診断集計、OS・実行環境などの情報取得。描画・時計・バッファの幅計算は lualine に任せる。
 
 ## 維持する操作と表示

@@ -2,7 +2,7 @@
 let
   # Lua modules below implement callbacks, project discovery and custom UI.
   modules = [
-    "blink" "colorscheme" "conform" "diffview" "flash" "gitsigns"
+    "blink" "colorscheme" "conform" "diffview" "flash" "gitsigns" "leetcode"
     "lsp" "lualine" "mini" "noice" "nvim-lint" "snacks" "surround" "task-review"
     "treesitter" "treesitter-textobjects" "whichkey"
   ] ++ lib.optional (!workMac) "cord";
@@ -14,12 +14,6 @@ let
     "nvim-treesitter-context" = {
       event = "BufReadPost"; dependencies = [ pins."nvim-treesitter".repo ];
       opts = { max_lines = 3; mode = "cursor"; };
-    };
-    "leetcode.nvim" = {
-      lazy = lib.generators.mkLuaInline ''vim.fn.argv(0, -1) ~= "leetcode.nvim"'';
-      cmd = "Leet";
-      dependencies = map (name: pins.${name}.repo) [ "snacks.nvim" "plenary.nvim" "nui.nvim" ];
-      opts.arg = "leetcode.nvim";
     };
   } // lib.optionalAttrs (!workMac) { "vim-wakatime".lazy = false; };
   spec = lib.mapAttrsToList (name: options:
