@@ -1,6 +1,6 @@
 {
-  model = "gpt-6.2-sol";
-  model_reasoning_effort = "medium";
+  model = "gpt-6.3-astra";
+  model_reasoning_effort = "low";
   approval_policy = "on-request";
   approvals_reviewer = "auto_review";
   sandbox_mode = "workspace-write";
