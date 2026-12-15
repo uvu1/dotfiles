@@ -3,7 +3,8 @@
   home.packages = [
     pkgs.podman
     pkgs.docker-compose # podman compose のプロバイダ（Docker API ソケット経由で接続）
-  ] ++ lib.optional pkgs.stdenv.isLinux pkgs.passt;
+  ] ++ lib.optional pkgs.stdenv.isLinux pkgs.passt
+    ++ lib.optional pkgs.stdenv.isDarwin pkgs.lima;
   home.file = lib.optionalAttrs pkgs.stdenv.isLinux {
     # 非NixOSのArchではNixのpodmanが/etc/containers/policy.jsonを持たない。
     ".config/containers/policy.json".text = ''
