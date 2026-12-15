@@ -9,7 +9,7 @@
     default_mode_request_user_input = true;
   };
   tui = {
-    status_line = [ "model-with-reasoning" "current-dir" "git-branch" "context-remaining" "five-hour-limit" ];
+    status_line = [ "model-with-reasoning" "project-name" "git-branch" "five-hour-limit" "weekly-limit" "context-remaining" ];
     status_line_use_colors = true;
   };
   marketplaces = {
