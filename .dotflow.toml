@@ -55,3 +55,29 @@ args = ["switch", "--flake", "{repo}#dev@pve-dev"]
 program = "mise"
 args = ["install"]
 cwd = "{home}"
+
+[profiles.lima-personal]
+platform = "linux"
+arch = "aarch64"
+
+[[profiles.lima-personal.rebuild]]
+program = "sudo"
+args = ["nixos-rebuild", "switch", "--flake", "{repo}#lima-personal"]
+
+[[profiles.lima-personal.rebuild]]
+program = "mise"
+args = ["install"]
+cwd = "{home}"
+
+[profiles.lima-work]
+platform = "linux"
+arch = "aarch64"
+
+[[profiles.lima-work.rebuild]]
+program = "sudo"
+args = ["nixos-rebuild", "switch", "--flake", "{repo}#lima-work"]
+
+[[profiles.lima-work.rebuild]]
+program = "mise"
+args = ["install"]
+cwd = "{home}"

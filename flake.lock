@@ -17,6 +17,23 @@
         "type": "github"
       }
     },
+    "dotflow-src": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796863867,
+        "narHash": "sha256-QhBSJ+7A2kQAp2ja8esYb/KzFN26wnIwLU03yhzlmf0=",
+        "owner": "uvu1",
+        "repo": "dotflow",
+        "rev": "fbaf036c1afff48990133895e00db491b83d5a1e",
+        "type": "github"
+      },
+      "original": {
+        "owner": "uvu1",
+        "ref": "v0.3.0",
+        "repo": "dotflow",
+        "type": "github"
+      }
+    },
     "flake-parts": {
       "inputs": {
         "nixpkgs-lib": [
@@ -155,6 +172,23 @@
         "type": "github"
       }
     },
+    "nixos-lima": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1791705777,
+        "narHash": "sha256-XJjjleAv5EXffTbbLL9D4KtvTjP7G2fe30G98kbIRK8=",
+        "owner": "nixos-lima",
+        "repo": "nixos-lima",
+        "rev": "e0e086f24b6b8b3d062ca3a1dce1655eb681c237",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nixos-lima",
+        "repo": "nixos-lima",
+        "rev": "e0e086f24b6b8b3d062ca3a1dce1655eb681c237",
+        "type": "github"
+      }
+    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1795249095,
@@ -228,10 +262,12 @@
     },
     "root": {
       "inputs": {
+        "dotflow-src": "dotflow-src",
         "home-manager": "home-manager",
         "neovim-nightly-overlay": "neovim-nightly-overlay",
         "nix-darwin": "nix-darwin",
         "nix-homebrew": "nix-homebrew",
+        "nixos-lima": "nixos-lima",
         "nixpkgs": "nixpkgs_2",
         "nixpkgs-unstable": "nixpkgs-unstable",
         "nixvim": "nixvim"

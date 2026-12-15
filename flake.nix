@@ -24,6 +24,16 @@
     };
 
     nix-homebrew.url = "github:zhaofengli/nix-homebrew";
+
+    nixos-lima = {
+      url = "github:nixos-lima/nixos-lima/e0e086f24b6b8b3d062ca3a1dce1655eb681c237";
+      flake = false;
+    };
+
+    dotflow-src = {
+      url = "github:uvu1/dotflow/v0.3.0";
+      flake = false;
+    };
   };
 
   outputs =
@@ -51,11 +61,19 @@
           home-manager.darwinModules.home-manager
         ];
       };
+      lima = profile: nixpkgs.lib.nixosSystem {
+        specialArgs = { inherit inputs; };
+        modules = [ profile ];
+      };
     in
     {
       darwinConfigurations = {
         uvu1-mac = mac ./nix/profiles/darwin-personal.nix;
         work-mac = mac ./nix/profiles/darwin-work.nix;
+      };
+      nixosConfigurations = {
+        lima-personal = lima ./nix/profiles/lima-personal.nix;
+        lima-work = lima ./nix/profiles/lima-work.nix;
       };
       homeConfigurations = {
         "uvu1@arch-wsl" = linuxHome ./nix/profiles/wsl.nix;

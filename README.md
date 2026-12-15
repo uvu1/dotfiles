@@ -190,6 +190,8 @@ cd $(mktemp -d) && printf 'source "https://rubygems.org"\ngem "hola-takumi", "0.
 | `darwin-work` | `work-mac` |
 | `wsl` | `uvu1@arch-wsl` |
 | `vm` | `dev@pve-dev` |
+| `lima-personal` | `lima-personal` |
+| `lima-work` | `lima-work` |
 
 `dotflow rebuild` は手元の作業ツリーを適用します。新規ファイルを Git flake に含めるには `git add -N <path>` などで登録します。`dotflow update` は branch・origin・作業ツリーを確認し、`origin/master` へ fast-forward してから同じ処理を実行します。どちらも Nix の switch 成功後にホームで `mise install` を実行します。適用予定は `--dry-run` で確認できます。
 
@@ -367,6 +369,63 @@ NIX_CONFIG='extra-experimental-features = nix-command flakes' \
 ```
 
 初回登録では `vm` を選びます。以降は `dotflow rebuild` または `dotflow update` を使用します。適用した世代は `home-manager generations` で確認できます。
+
+## Apple Silicon Mac の NixOS VM
+
+Lima 2.1.3 と VZ で NixOS 26.05 の aarch64 VM を起動します。コミュニティの [nixos-lima v0.2.2](https://github.com/nixos-lima/nixos-lima/releases/tag/v0.2.2) イメージを SHA-256 で検証し、NixOS と Home Manager は同じ flake で更新します。VM は 4 vCPU、8 GiB RAM、100 GiB ディスクで、ゲスト内から rootless Podman を使えます。
+
+| インスタンス | ゲストユーザー | テンプレート | WakaTime |
+|---|---|---|---|
+| `lima-personal` | `uvu1` | `bootstrap/lima/personal.yaml` | 有効 |
+| `lima-work` | `user` | `bootstrap/lima/work.yaml` | 無効 |
+
+### 初回セットアップ
+
+Mac の dotfiles リポジトリで実行します。仕事用 Mac では最初の行を `vm=lima-work` に切り替えます。ホストのファイル共有は無効なので、Git の `master` を bundle で VM 内にコピーします。bundle には `master` にコミット済みの内容が入ります。
+
+```sh
+vm=lima-personal
+template="bootstrap/lima/${vm#lima-}.yaml"
+limactl validate "$template"
+limactl start --name="$vm" "$template"
+
+bundle_dir=$(mktemp -d)
+git bundle create "$bundle_dir/dotfiles.bundle" master
+limactl copy --backend=scp "$bundle_dir/dotfiles.bundle" "$vm:dotfiles.bundle"
+limactl shell --workdir / "$vm" sh -c '
+  cd "$HOME" &&
+  git clone --branch master dotfiles.bundle dotfiles &&
+  git -C dotfiles remote set-url origin git@github.com:uvu1/dotfiles.git &&
+  unlink dotfiles.bundle
+'
+unlink "$bundle_dir/dotfiles.bundle"
+rmdir "$bundle_dir"
+
+limactl shell --workdir / "$vm" sh -c '
+  cd "$HOME/dotfiles" &&
+  sudo nixos-rebuild dry-activate --flake ".#$1" &&
+  sudo nixos-rebuild boot --flake ".#$1"
+' sh "$vm"
+limactl stop "$vm"
+limactl start "$vm"
+limactl shell --workdir / "$vm"
+```
+
+Linux aarch64 用の dotflow v0.3.0 は、Nix がソースからビルドします。ゲスト内で次を実行し、仕事用 VM では環境名を `lima-work` にします。
+
+```sh
+cd ~/dotfiles
+dotflow init "$PWD" --env lima-personal
+dotflow rebuild --dry-run
+cd "$HOME"
+mise install
+```
+
+以降はゲスト側で `dotflow rebuild` または `dotflow update` を実行します。
+
+SSH エージェントは Mac から転送されます。1Password を使う場合は、`limactl start` の前に Mac のシェルで `SSH_AUTH_SOCK` を 1Password のソケットに設定します。ゲストで `ssh-add -l` を実行すると利用できる鍵を確認できます。[1Password の SSH_AUTH_SOCK 設定](https://www.1password.dev/ssh/agent/compatibility#agent-configuration-with-ssh-auth-sock)
+
+開発サーバーをゲストで起動すると、Lima が検出したポートをホストの localhost から開けます。
 
 ## Neovim から SSH 先を編集
 
