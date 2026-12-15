@@ -43,8 +43,10 @@
 
   homebrew = {
     enable = true;
+    taps = [ "megamansec/tap" ];
     casks = [
       "karabiner-elements"
+      "megamansec/tap/magic-switch"
       "wezterm@nightly"
       "zen@twilight"
     ];
