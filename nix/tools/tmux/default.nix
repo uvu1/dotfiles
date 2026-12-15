@@ -1,5 +1,15 @@
-{ ... }:
+{ config, lib, unstable, ... }:
+let
+  tmux = lib.getExe unstable.tmux;
+in
 {
+  home.activation.reloadTmux = config.lib.dag.entryAfter [ "linkGeneration" ] ''
+    if [[ ! -v DRY_RUN ]] && ${tmux} -N has-session 2>/dev/null; then
+      ${tmux} -N source-file "${config.xdg.configHome}/tmux/tmux.conf" ||
+        echo "warning: tmux の設定を再読み込みできませんでした" >&2
+    fi
+  '';
+
   xdg.configFile."tmux/tmux.conf".text = ''
     set -g prefix C-t
     set -g status-style bg=default,fg=default

@@ -195,6 +195,8 @@ cd $(mktemp -d) && printf 'source "https://rubygems.org"\ngem "hola-takumi", "0.
 
 `dotflow rebuild` は手元の作業ツリーを適用します。新規ファイルを Git flake に含めるには `git add -N <path>` などで登録します。`dotflow update` は branch・origin・作業ツリーを確認し、`origin/master` へ fast-forward してから同じ処理を実行します。どちらも Nix の switch 成功後にホームで `mise install` を実行します。適用予定は `--dry-run` で確認できます。
 
+どちらのコマンドでも、Home Manager が設定を配置した後、起動中の herdr と tmux に設定を再読み込みさせます。再読み込みに失敗した場合は警告を出して処理を続けます。`--dry-run` では再読み込みしません。
+
 ### dotflow の初回登録と v0.2.0 からの更新
 
 初回は OS 別の導入手順で Nix と mise を用意してから、リポジトリのルートで次を実行します。旧版を使用中の端末では先に `git pull --ff-only` でこの設定を取得します。例の `wsl` は上の表から自分の環境名を選んで置き換えてください。
