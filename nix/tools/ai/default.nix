@@ -5,7 +5,7 @@ let
   defaults = import ./defaults.nix;
   syncDefaults = if workMac then {
     inherit (defaults) hooks;
-    claude = { inherit (defaults.claude) hooks; };
+    claude = { inherit (defaults.claude) hooks statusLine; };
     codex = {
       features.hooks = true;
       tui = { inherit (defaults.codex.tui) status_line status_line_use_colors; };
@@ -17,6 +17,7 @@ let
 in
 {
   home.file = {
+    ".config/ccstatusline/status.py".source = ./status.py;
     ".config/ccstatusline/settings.json".source = json "ccstatusline.json" (import ./ccstatusline.nix);
     ".claude/hooks/herdr-agent-state.sh".source = src + "/claude/hooks/herdr-agent-state.sh";
     ".codex/herdr-agent-state.sh".source = src + "/codex/herdr-agent-state.sh";

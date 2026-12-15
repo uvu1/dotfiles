@@ -65,7 +65,7 @@
   };
   statusLine = {
     type = "command";
-    command = "input=$(cat); five=$(echo \"$input\" | jq -r '.rate_limits.five_hour.used_percentage // empty'); week=$(echo \"$input\" | jq -r '.rate_limits.seven_day.used_percentage // empty'); out=$(printf '[%s@%s %s]' \"$(whoami)\" \"$(hostname -s)\" \"$(basename \"$(pwd)\")\"); [ -n \"$five\" ] && out=\"$out 5h:$(printf '%.0f' \"$five\")%\"; [ -n \"$week\" ] && out=\"$out 7d:$(printf '%.0f' \"$week\")%\"; echo \"$out\"";
+    command = "python3 ~/.config/ccstatusline/status.py";
   };
   enabledPlugins = {
     "ruby-lsp@claude-plugins-official" = true;

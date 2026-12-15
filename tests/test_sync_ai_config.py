@@ -92,7 +92,7 @@ value = "second"
             actual = json.loads(target.read_text())
             self.assertEqual(actual['permissions'], settings['permissions'])
             self.assertEqual(actual['model'], 'work')
-            self.assertEqual(actual['statusLine']['command'], 'ccstatusline')
+            self.assertEqual(actual['statusLine']['command'], 'python3 ~/.config/ccstatusline/status.py')
             self.assertEqual(actual['hooks']['SessionStart'][0], existing_hook)
             self.assertEqual(len(actual['hooks']['SessionStart']), 2)
             self.assertNotIn('enabledPlugins', actual)

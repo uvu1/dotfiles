@@ -141,7 +141,7 @@ def merge_display_hooks(original, source, claude=False):
         if hooks and selected not in groups:
             groups.append(selected)
     if claude:
-        settings['statusLine'] = {'type': 'command', 'command': 'ccstatusline'}
+        settings['statusLine'] = source['statusLine']
     if settings == before:
         return original
     return json.dumps(settings, ensure_ascii=False, indent=2) + '\n'

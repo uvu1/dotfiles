@@ -1,42 +1,37 @@
+let
+  separator = id: { inherit id; type = "separator"; character = " · "; };
+in
 {
   version = 4;
   lines = [
     [
       {
-        id = "1";
+        id = "model";
         type = "model";
+        metadata.label = "󰚩 ";
+        color = "green";
       }
+      (separator "before-effort")
       {
-        id = "sep-1";
-        type = "separator";
-      }
-      {
-        id = "2";
+        id = "effort";
         type = "thinking-effort";
+        rawValue = true;
+        color = "cyan";
       }
+      (separator "before-project")
       {
-        id = "sep-2";
-        type = "separator";
+        id = "project";
+        type = "custom-command";
+        commandPath = ''root=$(git rev-parse --show-toplevel 2>/dev/null || pwd); printf ' %s' "$(basename "$root")"'';
+        color = "blue";
       }
+      (separator "before-branch")
       {
-        id = "3";
+        id = "branch";
         type = "git-branch";
-      }
-      {
-        id = "sep-3";
-        type = "separator";
-      }
-      {
-        id = "4";
-        type = "session-usage";
-      }
-      {
-        id = "sep-4";
-        type = "separator";
-      }
-      {
-        id = "5";
-        type = "weekly-usage";
+        character = "";
+        metadata.hide = "no-git";
+        color = "magenta";
       }
     ]
   ];
