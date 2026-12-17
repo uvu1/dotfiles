@@ -21,12 +21,10 @@ in
       idiomatic_version_file_enable_tools = [ "ruby" "node" ];
       not_found_auto_install = false;
     };
-    tools = (lib.optionalAttrs (!dotflowFromNix) bootstrapTools) // {
+    tools = (lib.optionalAttrs (!dotflowFromNix) bootstrapTools) // import ./ai-tools.nix // {
       claude = "latest";
-      "aqua:openai/codex" = "latest";
       "aqua:vercel-labs/agent-browser" = "latest";
       herdr = "latest";
-      "aqua:anomalyco/opencode" = "2";
     };
   };
 }
