@@ -26,7 +26,6 @@ in
     ".codex/AGENTS.md".source = src + "/common/AGENTS.md";
     ".claude/settings.json".source = json "claude-settings.json" defaults.claude;
     ".codex/hooks.json".source = json "codex-hooks.json" defaults.hooks;
-    ".config/opencode/opencode.json".source = json "opencode.json" (import ./opencode.nix);
   } // skills ".agents/skills" "codex" // skills ".claude/skills" "claude");
 
   home.activation.aiDefaults = config.lib.dag.entryAfter [ "linkGeneration" ] ''

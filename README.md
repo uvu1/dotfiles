@@ -61,8 +61,8 @@ miseが担うのは次の2つだけです。
    gem製のLSPはインタプリタがビルド時のrubyに固定されるため、Gemfileが別のrubyを
    pinしているプロジェクトでは `mise.local.toml` に `gem:ruby-lsp` を宣言します
    （詳細と症状は [Neovim 運用ノート](docs/agents/nvim.md)）。
-2. **vendor CLI。** Claude、Codex、herdr、agent-browser、OpenCode は mise で管理します。
-   提供元の出荷に追従するため基本は `latest`、OpenCode はメジャー版 `2` を指定しています。
+2. **vendor CLI。** Claude、Codex、herdr、agent-browser、Pi は mise で管理します。
+   提供元の出荷に追従するため`latest` を指定しています。
 
 sheldonはmiseを `mise activate zsh`（PATH activation）で有効化します。`--shims` は
 版が未解決のときPATHの後方へフォールスルーせず `No version is set for shim: <tool>`
@@ -433,7 +433,7 @@ SSH エージェントは Mac から転送されます。1Password を使う場�
 
 現行の接続方法と SSH 先の準備は [標準 SSH 開発手順](docs/nvim-remote-dev.md) を参照してください。
 通常の操作・設計と検証は [Neovim 運用ノート](docs/agents/nvim.md)、
-herdr の Claude との接続は [AI 連携手順](docs/nvim-ai-integration.md) を参照してください。
+Herdr での Pi・Claude・Codex との連携は [AI 連携手順](docs/nvim-ai-integration.md) を参照してください。
 
 ## Windows の WezTerm
 

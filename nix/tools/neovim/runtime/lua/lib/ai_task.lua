@@ -1,5 +1,5 @@
 local M = {}
-local agents = { "codex", "claude", "opencode" }
+local agents = { "codex", "claude", "pi" }
 
 local function run(argv, cwd)
   local result = vim.system(argv, { cwd = cwd, text = true }):wait()

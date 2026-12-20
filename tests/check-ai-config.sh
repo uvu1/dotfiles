@@ -8,7 +8,9 @@ files=${1:-"${XDG_STATE_HOME:-$HOME/.local/state}/nix/profiles/home-manager/home
 
 jq -e '.hooks.SessionStart' "$files/.claude/settings.json" >/dev/null
 jq -e '.hooks.SessionStart' "$files/.codex/hooks.json" >/dev/null
-jq empty "$files/.config/ccstatusline/settings.json" "$files/.config/opencode/opencode.json"
+jq empty "$files/.config/ccstatusline/settings.json"
+grep -Fq 'npm:@earendil-works/pi-coding-agent' "$files/.config/mise/config.toml"
+test -s "$files/.pi/agent/extensions/pi-wakatime/index.ts"
 for hook in "$files/.claude/hooks/herdr-agent-state.sh" "$files/.codex/herdr-agent-state.sh"; do
   sh -n "$hook"
 done

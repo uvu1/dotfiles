@@ -1,4 +1,5 @@
 setopt interactive_comments
+export EDITOR=${EDITOR:-nvim}
 if [[ -n ${NVIM:-} && -n ${TMUX:-} ]]; then
   bindkey -v
 fi

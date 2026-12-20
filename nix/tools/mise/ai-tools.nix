@@ -1,4 +1,4 @@
 {
   "aqua:openai/codex" = "latest";
-  "aqua:anomalyco/opencode" = "2";
+  "npm:@earendil-works/pi-coding-agent" = "latest";
 }

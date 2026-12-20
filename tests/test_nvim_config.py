@@ -128,7 +128,7 @@ class ConfigurationTests(unittest.TestCase):
               callback(items[choice])
             end
             local one = agent("codex", "p1", "t")
-            local two = agent("opencode", "p2", "t")
+            local two = agent("pi", "p2", "t")
             agents = {agent("claude", "p3", "other"), agent("codex", "p4", "t", "/")}
             task.paste("code")
             assert(#writes == 0)
