@@ -6,6 +6,9 @@
 
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
 
+    # Remove once the main unstable pin includes Vibe's account catalog API.
+    nixpkgs-vibe.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
+
     neovim-nightly-overlay.url = "github:nix-community/neovim-nightly-overlay";
 
     nixvim = {
