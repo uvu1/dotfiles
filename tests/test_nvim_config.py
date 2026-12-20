@@ -61,6 +61,28 @@ class ConfigurationTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertNotIn("Error", result.stderr)
 
+    def test_project_plugins_only_load_local_store_outputs(self):
+        self.run_lua(r'''
+            local env = require('config.environment')
+            vim.g.dotfiles_nixvim = true
+            package.loaded['nixvim-specs'] = { { 'base' } }
+            vim.env.DOTFILES_NVIM_PLUGINS = '/nix/store/base'
+            vim.env.DOTFILES_NVIM_PROJECT_PLUGINS = nil
+            assert(#env.spec() == 1)
+            local a, b = '/nix/store/abc-alpha', '/nix/store/def-beta'
+            vim.uv.fs_realpath = function(path) return path end
+            vim.fn.isdirectory = function() return 1 end
+            vim.env.DOTFILES_NVIM_PROJECT_PLUGINS = a .. ':/tmp/plugin::' .. b
+            local spec = env.spec()
+            assert(#spec == 3 and spec[2].dir == a and spec[3].dir == b)
+            assert(spec[2].lazy == false and #package.loaded['nixvim-specs'] == 1)
+            env.remote = true
+            assert(#env.spec() == 1)
+            env.remote = false
+            vim.env.DOTFILES_NVIM_PLUGINS = nil
+            assert(#env.spec() == 1)
+        ''')
+
     def test_local_and_ssh_profiles(self):
         for environment, remote in (
             ({}, False),

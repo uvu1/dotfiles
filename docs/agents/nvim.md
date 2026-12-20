@@ -34,6 +34,26 @@ Explorer は件数、上段はファイルパス、tabline は組込のバッフ
 無効化し、無効化前の非同期結果は採用しない。再描画は lualine の更新キューへ渡し、
 独自の常時タイマーや重複する強制更新 autocmd を追加しない。
 
+## プロジェクト専用のプラグイン
+
+プロジェクト側の `flake.nix` で、LSP は `packages`、Neovim のプラグインは
+`DOTFILES_NVIM_PROJECT_PLUGINS` に指定する。例:
+
+```nix
+pkgs.mkShell {
+  packages = [ server ];
+  DOTFILES_NVIM_PROJECT_PLUGINS = pkgs.lib.concatMapStringsSep ":" toString [
+    pkgs.vimPlugins.vim-surround
+    "${./nvim}"
+  ];
+}
+```
+
+`./nvim` は `plugin/*.lua`、`queries/` などを置いた runtime ディレクトリ。
+`.envrc` に `use flake` を記述し、内容を確認して `direnv allow` した後、または
+`nix develop` 内で起動する。ローカルの Nixvim が起動時にストア直下の各出力を
+lazy.nvim のローカルプラグインとして読み込む。`:cd` では切り替えない。
+
 ## ツール解決の注意
 
 LSP・formatter・linter の実体とフォールバック処理系は Nix、プロジェクトの版指定は mise。

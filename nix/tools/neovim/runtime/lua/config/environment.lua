@@ -34,6 +34,17 @@ end
 
 function M.spec()
   local spec = vim.g.dotfiles_nixvim and vim.deepcopy(require("nixvim-specs")) or { { import = "plugins" } }
+  -- direnv / nix develop で許可したシェルの起動時だけ追加する。
+  -- プロジェクト内の Lua や任意のパスは直接読み込まない。
+  local plugins = vim.env.DOTFILES_NVIM_PROJECT_PLUGINS
+  if plugins and vim.env.DOTFILES_NVIM_PLUGINS and not M.remote then
+    for path in plugins:gmatch("[^:]+") do
+      local dir = vim.uv.fs_realpath(path)
+      if dir and dir:match("^/nix/store/[%w]+%-[^/]+$") and vim.fn.isdirectory(dir) == 1 then
+        spec[#spec + 1] = { dir = dir, lazy = false }
+      end
+    end
+  end
   local profile = vim.fn.expand("~/.config/dotfiles/mac-profile")
   if
     vim.g.dotfiles_work_mac
