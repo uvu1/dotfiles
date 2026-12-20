@@ -104,7 +104,7 @@ class ConfigurationTests(unittest.TestCase):
         self.run_lua(r"""
             vim.cmd.cd(vim.env.HOME)
             local task = require("lib.ai_task")
-            assert(not task.context)
+            assert(not task.start and not task.prompt_start)
             local agents, writes, picks = {}, {}, 0
             local system = vim.system
             vim.system = function(argv, opts)
@@ -428,7 +428,7 @@ class ConfigurationTests(unittest.TestCase):
                     'assert(vim.diagnostic.config().virtual_text and not vim.diagnostic.config().virtual_lines); '
                     'for _, key in ipairs({"aa","ac","ad","af","ar","at","aC","am"}) do '
                     'assert(vim.fn.maparg("<Space>" .. key,"n")==""); end; '
-                    'assert(vim.fn.exists(":AITask") == 2); '
+                    'assert(vim.fn.exists(":AITask") == 0); '
                     'assert(vim.fn.maparg("<Space>tt","n")~=""); '
                     'for _, buf in ipairs(vim.api.nvim_list_bufs()) do '
                     'assert(vim.bo[buf].buftype~="terminal", "embedded terminal was created"); end; '

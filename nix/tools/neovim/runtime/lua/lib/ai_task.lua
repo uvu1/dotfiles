@@ -14,71 +14,6 @@ local function herdr(...)
   return output ~= "" and vim.json.decode(output).result or nil
 end
 
-local function metadata_path(root)
-  return run({ "git", "rev-parse", "--absolute-git-dir" }, root) .. "/nvim-ai-task.json"
-end
-
--- The linked worktree's private Git directory survives editor and SSH restarts.
-local function load_task()
-  if vim.env.HERDR_ENV ~= "1" then
-    return
-  end
-  local ok, path = pcall(metadata_path, vim.fn.getcwd())
-  if ok and vim.fn.filereadable(path) == 1 then
-    return vim.json.decode(table.concat(vim.fn.readfile(path), "\n"))
-  end
-end
-
-M.context = load_task()
-
-function M.start(agent, branch)
-  if vim.env.HERDR_ENV ~= "1" or not vim.tbl_contains(agents, agent) or not branch then
-    error("Herdr 内で :AITask {claude|codex|opencode} {新規ブランチ名} を実行してください", 0)
-  end
-  local agent_path = vim.fn.exepath(agent)
-  if agent_path == "" then
-    error(agent .. " が PATH にありません", 0)
-  end
-  run({ "git", "check-ref-format", "--branch", branch })
-  local root = run({ "git", "rev-parse", "--show-toplevel" })
-  local base = run({ "git", "rev-parse", "HEAD" }, root)
-  local created = herdr("worktree", "create", "--cwd", root, "--branch", branch, "--base", base, "--focus")
-  local checkout = created.worktree.path
-  local task = { base = base, root = checkout, agent = agent }
-  assert(vim.fn.writefile({ vim.json.encode(task) }, metadata_path(checkout)) == 0)
-  local editor = created.root_pane.pane_id
-  local pane = herdr("pane", "split", editor, "--cwd", checkout, "--direction", "right", "--focus").pane.pane_id
-  -- Preserve the running editor/profile, including the deployed SSH Neovim.
-  local nvim = vim.fn.shellescape(vim.v.progpath)
-  local app = vim.fn.shellescape(vim.env.NVIM_APPNAME or "nvim")
-  herdr("pane", "run", editor, "exec env NVIM_APPNAME=" .. app .. " " .. nvim .. " .")
-  -- The new shell may have a different mise PATH. Keep it open if the CLI exits.
-  herdr("pane", "run", pane, vim.fn.shellescape(agent_path))
-end
-
-function M.prompt_start()
-  if vim.env.HERDR_ENV ~= "1" then
-    vim.notify("AI タスクは Herdr 内の Neovim から開始してください", vim.log.levels.WARN)
-    return
-  end
-  vim.ui.select(agents, { prompt = "タスクに使う AI" }, function(agent)
-    if not agent then
-      return
-    end
-    vim.ui.input({ prompt = "新しいブランチ名" }, function(input)
-      local branch = vim.trim(input or "")
-      if branch ~= "" then
-        M.start(agent, branch)
-      end
-    end)
-  end)
-end
-
-local function review_context()
-  local root = run({ "git", "rev-parse", "--show-toplevel" })
-  return root, M.context and M.context.root == root and M.context.base or "HEAD"
-end
-
 function M.toggle_review()
   local api = vim.api
   local get_session = require("codediff").get_session
@@ -103,7 +38,7 @@ function M.toggle_review()
     return
   end
 
-  local root, base = review_context()
+  local root = run({ "git", "rev-parse", "--show-toplevel" })
   local review = vim.t.dotfiles_review_tab
   local session = review and api.nvim_tabpage_is_valid(review) and get_session(review)
   if session and session.git_root == root then
@@ -112,10 +47,10 @@ function M.toggle_review()
     return
   end
 
-  if base == "HEAD" and vim.system({ "git", "rev-parse", "--verify", "HEAD" }, { cwd = root }):wait().code ~= 0 then
+  if vim.system({ "git", "rev-parse", "--verify", "HEAD" }, { cwd = root }):wait().code ~= 0 then
     return require("review").open()
   end
-  vim.cmd.CodeDiff({ args = { "--repo", root, base } })
+  vim.cmd.CodeDiff({ args = { "--repo", root, "HEAD" } })
 end
 
 local selected = {}
@@ -223,7 +158,7 @@ function M.share_file()
   M.paste(path)
 end
 
-local function send_approval(root, base)
+local function send_approval(root)
   local codediff = require("codediff")
   local tab = vim.api.nvim_get_current_tabpage()
   if not codediff.get_session(tab) then
@@ -250,11 +185,10 @@ local function send_approval(root, base)
     end
   end
 
-  local revision = vim.system({ "git", "rev-parse", "--verify", base .. "^{commit}" }, { cwd = root }):wait()
+  local revision = vim.system({ "git", "rev-parse", "--verify", "HEAD^{commit}" }, { cwd = root }):wait()
   local commit = revision.code == 0 and vim.trim(revision.stdout) or nil
   if
-    (not commit and base ~= "HEAD")
-    or explorer.data.base_revision ~= commit
+    explorer.data.base_revision ~= commit
     or (explorer.data.target_revision and explorer.data.target_revision ~= "WORKING")
   then
     return vim.notify("Space d v で作業ツリーのレビューを開き直してください", vim.log.levels.WARN)
@@ -285,18 +219,18 @@ local function send_approval(root, base)
 end
 
 function M.send_review()
-  local root, base = review_context()
+  local root = run({ "git", "rev-parse", "--show-toplevel" })
   local store = require("review.store")
   store.load()
   if store.count() == 0 then
-    return send_approval(root, base)
+    return send_approval(root)
   end
   local parts = { require("review.export").generate_markdown() }
   for i, comment in ipairs(store.get_all()) do
     if comment.line > 0 then
       local lines
       if comment.side == "old" then
-        local result = vim.system({ "git", "show", base .. ":" .. comment.file }, { cwd = root }):wait()
+        local result = vim.system({ "git", "show", "HEAD:" .. comment.file }, { cwd = root }):wait()
         lines = result.code == 0 and vim.split(result.stdout, "\n", { plain = true }) or {}
       else
         local path = vim.fs.joinpath(root, comment.file)
