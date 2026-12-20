@@ -7,6 +7,10 @@ let
     "treesitter" "treesitter-textobjects" "whichkey"
   ] ++ lib.optional (!workMac) "cord";
   settings = {
+    "pi.nvim" = {
+      cmd = [ "PiAsk" "PiAskSelection" "PiCancel" "PiToggleSession" "PiLog" ];
+      opts = { thinking = "low"; context.diagnostics.enabled = true; };
+    };
     "ts-comments.nvim" = { opts = {}; event = "VeryLazy"; };
     "rainbow-delimiters.nvim" = {
       event = [ "BufReadPost" "BufNewFile" ]; dependencies = [ pins."nvim-treesitter".repo ];

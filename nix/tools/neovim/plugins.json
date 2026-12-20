@@ -143,6 +143,12 @@
     "hash": "sha256-naZ+p5RrC+uUyFRaksmozDfNgJRifff+9TDWx79DCPk=",
     "branch": "main"
   },
+  "pi.nvim": {
+    "repo": "pablopunk/pi.nvim",
+    "rev": "0ef8a23f4705cb62c299a27b79942ca2c7fba59f",
+    "hash": "sha256-sn9MXxkuMmWOFkOPFlY0Ci23L5FUR/1VyIrE+87UaX8=",
+    "branch": "main"
+  },
   "plenary.nvim": {
     "repo": "nvim-lua/plenary.nvim",
     "rev": "74b06c6c75e4eeb3108ec01852001636d85a932b",
