@@ -4,7 +4,7 @@
     (import ../common/darwin.nix {
       username = "uvu1";
       profile = "macos";
-      homeModules = [ ../tools/wakatime ../tools/ssh ../tools/discord ];
+      homeModules = [ ../tools/wakatime ../tools/ssh ../tools/discord ../tools/deskflow ];
     })
   ];
 
@@ -83,6 +83,10 @@
       };
     };
 
+  # The official app owns the personal tailnet. Configure additional
+  # tailnets interactively with tailmux setup, outside the Nix store.
+  homebrew.taps = [ "growlyx/tap" ];
+  homebrew.brews = [ "growlyx/tap/tailmux" ];
   homebrew.casks = [
     "1password"
     "adobe-creative-cloud"
@@ -95,6 +99,7 @@
     "scroll-reverser"
     "slack"
     "spotify"
+    "tailscale-app"
     "zoom"
   ];
 }
