@@ -26,4 +26,10 @@ in
   home.homeDirectory = "/home/${config.home.username}";
 
   home.packages = [ wslviewLink ];
+
+  # WSL WezTerm sends Shift+Enter as ESC CR even when Pi runs over SSH.
+  home.file.".pi/agent/keybindings.json".text = builtins.toJSON {
+    "tui.input.newLine" = [ "shift+enter" "ctrl+j" "alt+enter" ];
+    "app.message.followUp" = [ "alt+shift+enter" ];
+  };
 }
