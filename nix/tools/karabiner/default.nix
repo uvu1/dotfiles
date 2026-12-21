@@ -1,5 +1,23 @@
-{ config, pkgs, lib, ... }:
+{ config, pkgs, lib, workMac, ... }:
 let
+  modifier = builtIn: from: to: {
+    type = "basic";
+    conditions = [ {
+      type = "device_if";
+      identifiers = [ { is_built_in_keyboard = builtIn; } ];
+    } ];
+    from = { key_code = from; modifiers.optional = [ "any" ]; };
+    to = [ to ];
+  };
+  externalModifiers = {
+    description = "External PC keyboards: Win -> Option, Alt -> Command";
+    manipulators = [
+      (modifier true "right_option" { apple_vendor_top_case_key_code = "keyboard_fn"; })
+    ] ++ lib.concatMap (side: [
+      (modifier false "${side}_command" { key_code = "${side}_option"; })
+      (modifier false "${side}_option" { key_code = "${side}_command"; })
+    ]) [ "left" "right" ];
+  };
   terminalException = {
     type = "frontmost_application_unless";
     bundle_identifiers = [ "^com\\.github\\.wez\\.wezterm$" "^com\\.apple\\.Terminal$" ];
@@ -19,9 +37,15 @@ let
     virtual_hid_keyboard.keyboard_type_v2 = "ansi";
     simple_modifications = [
       { from.apple_vendor_top_case_key_code = "keyboard_fn"; to = [ { key_code = "left_control"; } ]; }
-      { from.key_code = "right_option"; to = [ { apple_vendor_top_case_key_code = "keyboard_fn"; } ]; }
-    ];
-    complex_modifications.rules = [
+    ] ++ lib.optional workMac
+      { from.key_code = "right_option"; to = [ { apple_vendor_top_case_key_code = "keyboard_fn"; } ]; };
+    complex_modifications.rules = lib.optionals (!workMac) [
+      externalModifiers
+      {
+        description = "External keyboards: Insert -> F18 (toggle IME)";
+        manipulators = [ (modifier false "insert" { key_code = "f18"; }) ];
+      }
+    ] ++ [
       {
         manipulators = [ {
           type = "basic";

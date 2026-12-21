@@ -4,7 +4,7 @@
     (import ../common/darwin.nix {
       username = "uvu1";
       profile = "macos";
-      homeModules = [ ../tools/wakatime ../tools/ssh ../tools/discord ../tools/deskflow ];
+      homeModules = [ ../tools/wakatime ../tools/ssh ../tools/discord ];
     })
   ];
 
