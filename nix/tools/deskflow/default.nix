@@ -1,6 +1,11 @@
 { lib, pkgs, ... }:
 {
-  home.packages = [ pkgs.deskflow ];
+  # nixpkgs places the bundle at the package root. Home Manager scans Applications/.
+  home.packages = [
+    (pkgs.linkFarm "deskflow-applications" {
+      "Applications/Deskflow.app" = "${pkgs.deskflow}/Deskflow.app";
+    })
+  ];
 
   # Deskflow writes GUI settings beside its local trust state. Seed a writable
   # file once, never replace existing settings or put trust decisions in Git.
