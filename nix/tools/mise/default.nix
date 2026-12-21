@@ -1,4 +1,4 @@
-{ inputs, lib, pkgs, ... }:
+{ inputs, lib, pkgs, workMac, ... }:
 let
   toml = pkgs.formats.toml { };
   bootstrapTools = (builtins.fromTOML (builtins.readFile ../../../mise/mise.toml)).tools;
@@ -21,10 +21,8 @@ in
       idiomatic_version_file_enable_tools = [ "ruby" "node" ];
       not_found_auto_install = false;
     };
-    tools = (lib.optionalAttrs (!dotflowFromNix) bootstrapTools) // import ./ai-tools.nix // {
-      claude = "latest";
-      "aqua:vercel-labs/agent-browser" = "latest";
-      herdr = "latest";
-    };
+    tools = lib.optionalAttrs (!dotflowFromNix) bootstrapTools
+      // lib.optionalAttrs (!workMac) (import ./ai-tools.nix)
+      // { herdr = "latest"; };
   };
 }

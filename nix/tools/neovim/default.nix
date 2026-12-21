@@ -1,7 +1,7 @@
 { inputs, lib, pkgs, unstable, workMac, ... }:
 let
   runtime = ./runtime;
-  pins = lib.filterAttrs (name: _: !workMac || !(builtins.elem name [ "cord.nvim" "vim-wakatime" ]))
+  pins = lib.filterAttrs (name: _: !workMac || !(builtins.elem name [ "cord.nvim" "vim-wakatime" "pi.nvim" ]))
     (lib.importJSON ./plugins.json);
   specs = import ./specs.nix { inherit lib pins workMac; };
   plugin = name: pin:

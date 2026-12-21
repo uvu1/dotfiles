@@ -6,11 +6,13 @@ let
     "lsp" "lualine" "mini" "noice" "nvim-lint" "snacks" "surround" "task-review"
     "treesitter" "treesitter-textobjects" "whichkey"
   ] ++ lib.optional (!workMac) "cord";
-  settings = {
+  settings = lib.optionalAttrs (!workMac) {
+    "vim-wakatime".lazy = false;
     "pi.nvim" = {
       cmd = [ "PiAsk" "PiAskSelection" "PiCancel" "PiToggleSession" "PiLog" ];
       opts = { thinking = "low"; context.diagnostics.enabled = true; };
     };
+  } // {
     "ts-comments.nvim" = { opts = {}; event = "VeryLazy"; };
     "rainbow-delimiters.nvim" = {
       event = [ "BufReadPost" "BufNewFile" ]; dependencies = [ pins."nvim-treesitter".repo ];
@@ -19,7 +21,7 @@ let
       event = "BufReadPost"; dependencies = [ pins."nvim-treesitter".repo ];
       opts = { max_lines = 3; mode = "cursor"; };
     };
-  } // lib.optionalAttrs (!workMac) { "vim-wakatime".lazy = false; };
+  };
   spec = lib.mapAttrsToList (name: options:
     lib.generators.mkLuaInline ''vim.tbl_extend("force", { ${builtins.toJSON pins.${name}.repo} }, ${lib.generators.toLua {} options})''
   ) settings;

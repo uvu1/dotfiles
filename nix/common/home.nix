@@ -1,4 +1,4 @@
-{ inputs, lib, pkgs, unstable, wsl, ... }:
+{ inputs, lib, pkgs, unstable, workMac, wsl, ... }:
 let
   # npm の公式配布物は依存を同梱している。実行する Node も固定する。
   ccstatusline = pkgs.stdenvNoCC.mkDerivation rec {
@@ -20,8 +20,7 @@ let
   # 共通の日常 CLI。
   # yq は yq-go（pkgs.yq は別物の Python 実装）、delta は git-delta ではなく delta、
   # ykman は yubikey-manager。
-  cliTools = [
-    ccstatusline
+  cliTools = lib.optional (!workMac) ccstatusline ++ [
     unstable.bat
     unstable.delta
     unstable.eza
@@ -41,7 +40,8 @@ let
   ];
 in
 {
-  imports = [ ./development.nix ../tools/containers ../tools/shell ../tools/tmux ../tools/herdr ../tools/git ../tools/ai ../tools/neovim ];
+  imports = [ ./development.nix ../tools/containers ../tools/shell ../tools/tmux ../tools/herdr ../tools/git ../tools/neovim ]
+    ++ lib.optionals (!workMac) [ ../tools/ai ../tools/pi ];
   _module.args.unstable = import inputs.nixpkgs-unstable {
     system = pkgs.stdenv.hostPlatform.system;
     config.allowUnfreePredicate = p: lib.getName p == "1password-cli";

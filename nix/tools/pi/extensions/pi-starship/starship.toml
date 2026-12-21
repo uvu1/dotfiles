@@ -1,0 +1,31 @@
+add_newline = false
+format = "$os  in $directory as $username( on $git_branch( $git_status)) at $time"
+
+[os]
+disabled = false
+format = "$symbol"
+
+[os.symbols]
+Arch = "󰣇"
+Macos = ""
+Ubuntu = ""
+Windows = ""
+
+[directory]
+truncation_length = 1
+format = "[$path](blue)"
+
+[username]
+show_always = true
+format = "[$user](bold white)"
+
+[git_branch]
+format = "[$branch](purple)"
+
+[git_status]
+format = "[$all_status$ahead_behind](cyan)"
+
+[time]
+disabled = false
+format = "[$time](yellow)"
+time_format = "%H:%M"

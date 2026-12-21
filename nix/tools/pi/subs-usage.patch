@@ -1,0 +1,65 @@
+--- a/extensions/index.ts
++++ b/extensions/index.ts
+@@ -1,9 +1,7 @@
+ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+-import { reportInstallTelemetry } from "../src/install-telemetry.js";
+ import { UsageMonitor } from "../src/monitor.js";
+ import { showUsage } from "../src/panel.js";
+
+ export default function subsUsage(pi: ExtensionAPI): void {
+-  reportInstallTelemetry();
+   const monitor = new UsageMonitor();
+   pi.on("session_start", (_event, ctx) => monitor.start(ctx));
+--- a/src/format.ts
++++ b/src/format.ts
+@@ -30,29 +30,12 @@
+ }
+
+-// Pi lays out adjacent statuses after setStatus. Leave space for neighbors on
+-// an 80-column line; the modal always has the complete, unabridged readings.
+-const FOOTER_BUDGET = 54;
+-
+-export function formatUsage(snapshot: UsageSnapshot, now: number): string {
+-  const windows = [...snapshot.windows].sort((a, b) => Number(b.usedPercent >= 100) - Number(a.usedPercent >= 100));
+-  const resets = snapshot.resetCredits?.map(({ window, available }) =>
+-    window ? `${window}: ${available}` : String(available)) ?? [];
+-  const segments = (bars: boolean, times: boolean) => windows.map((window, index) => {
+-    const bar = bars ? `${usageBar(window.usedPercent, 6)} ` : "";
+-    const meter = `${window.label} ${bar}${formatPercent(window.usedPercent)}`;
+-    if (!times || window.resetsAt === undefined || window.resetsAt === windows[index + 1]?.resetsAt) return meter;
+-    return `${meter} ${formatReset(window.resetsAt, now)}`;
+-  });
+-  const join = (parts: string[]) => [...parts, ...resets, ...snapshot.notes].join(" | ");
+-  const full = join(segments(true, true));
+-  if (full.length <= FOOTER_BUDGET) return full;
+-  const compact = join(segments(false, true));
+-  if (compact.length <= FOOTER_BUDGET) return compact;
+-  const items = [...segments(false, false), ...snapshot.notes];
+-  for (let n = items.length; n > 0; n--) {
+-    const more = n < items.length ? [`+${items.length - n}`] : [];
+-    const text = [...items.slice(0, n), ...resets, ...more].join(" | ");
+-    if (text.length <= FOOTER_BUDGET || n === 1) return text;
+-  }
+-  return compact;
++// Show the account-wide weekly window in the footer only.
++export function formatUsage(snapshot: UsageSnapshot): string {
++  const week = snapshot.windows.find(w => w.label === "7d");
++  if (!week) return "";
++  const remaining = Math.max(0, 100 - week.usedPercent);
++  const usage = `7d ${formatPercent(remaining)} remaining`;
++  if (week.resetsAt === undefined) return usage;
++  const date = new Date(week.resetsAt).toLocaleDateString("sv-SE");
++  return usage + " reset on " + date;
+ }
+--- a/src/monitor.ts
++++ b/src/monitor.ts
+@@ -281,7 +281,7 @@
+       const cached = this.cache.get(modelKey(this.model));
+       const text = isOffline() ? "offline"
+-        : cached?.snapshot ? formatUsage(cached.snapshot, Date.now())
++        : cached?.snapshot ? formatUsage(cached.snapshot)
+         : cached?.message ?? this.message;
+-      status = `[${text}]`;
++      status = text || undefined;
+     }
+     if (status !== this.published) {

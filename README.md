@@ -32,7 +32,8 @@ Home Manager がユーザー設定を配布します。macOS は nix-darwin か�
 
 | 用途 | 個人 WSL | 個人 Mac | 仕事 Mac | 開発 VM |
 |---|:---:|:---:|:---:|:---:|
-| シェル・Git・検索 CLI・ccstatusline・direnv | ✓ | ✓ | ✓ | ✓ |
+| シェル・Git・検索 CLI・Herdr・direnv | ✓ | ✓ | ✓ | ✓ |
+| Pi・Claude・Codex・ccstatusline・agent-browser・Vibe | ✓ | ✓ | | ✓ |
 | Neovim・LSP・リンタ・フォーマッタ・ランタイム | ✓ | ✓ | ✓ | ✓ |
 | Podman・docker-compose | ✓ | ✓ | ✓ | ✓ |
 | gcc・wl-clipboard・passt・Podman ソケット | ✓ | | | ✓ |
@@ -61,7 +62,7 @@ miseが担うのは次の2つだけです。
    gem製のLSPはインタプリタがビルド時のrubyに固定されるため、Gemfileが別のrubyを
    pinしているプロジェクトでは `mise.local.toml` に `gem:ruby-lsp` を宣言します
    （詳細と症状は [Neovim 運用ノート](docs/agents/nvim.md)）。
-2. **vendor CLI。** Claude、Codex、herdr、agent-browser、Pi は mise で管理します。
+2. **vendor CLI。** Herdr は全環境、Claude、Codex、agent-browser、Pi は個人環境のみ mise で管理します。
    提供元の出荷に追従するため`latest` を指定しています。
 
 sheldonはmiseを `mise activate zsh`（PATH activation）で有効化します。`--shims` は
@@ -91,9 +92,13 @@ mise use uv@latest
 管理対象外にします。グローバル設定から削除しても、miseが既にダウンロードした
 インストール実体は自動では削除されませんが、プロジェクト外では有効になりません。
 
-## Codex / Claude Code
+## Pi / Codex / Claude Code
 
-Home Manager の `nix/tools/ai/default.nix` が管理するファイルを環境別に選びます。個人用の指示・skills・Claude 設定は個人環境に配置します。仕事用では表示と herdr のフックを既存設定にマージし、コマンド許可・モデル・プロジェクトの信頼設定は端末側に残します。実行時の認証・履歴・セッション・生成メモリは各端末で管理します。
+個人環境の Home Manager が `nix/tools/ai/` と `nix/tools/pi/` を配布します。仕事用 Mac・Lima にはこれらの CLI・設定・連携フックを配布しません。Herdr は独立して使えます。認証・履歴・セッション・生成メモリは各端末で管理します。
+
+Pi の既定モデル・思考レベル・テレメトリと拡張一覧は activation で `~/.pi/agent/settings.json` にマージします。独自の設定と追加パッケージは保持します。`nix/tools/pi/extensions/` はフッター・`/fast`・Herdr・プロバイダー別プロンプト、`package.json` は npm 拡張の管理元です。Pi の `/login`、Spotify と Vibe の認証は端末ごとに行います。既存の同名拡張は `~/.pi/agent/extensions/` の外に退避してから初回適用してください。
+
+npm 拡張を更新するには `nix/tools/pi/` で `package.json` を編集し、`npm install --package-lock-only --legacy-peer-deps --ignore-scripts` を実行します。ロックの取得 URL は公開 npm レジストリに揃え、`packages.nix` の `npmDepsHash` を更新します。`pi-subs-usage` の週次残量表示と `pi-scheduler` の TypeBox 対応も更新時に確認します。
 
 CodexのMCP tokenはconfigへ直接書かず環境変数から渡します。Claude Codeのuser scope
 MCPは認証状態を含む`~/.claude.json`へ保存されるため、このfile自体は管理しません。
@@ -226,7 +231,7 @@ mise -C mise exec -- dotflow rebuild --repo "$PWD"
 | `uvu1-mac` | `uvu1` | 共通開発環境、個人アプリ、AeroSpace、WakaTime、Discord、個人 SSH |
 | `work-mac` | `user` | 共通開発環境、ykman、Karabiner-Elements、WezTerm nightly、Zen Twilight |
 
-両方に JetBrains Mono Nerd Font、Touch ID sudo、Finder の隠しファイル表示、英語・日本語の優先順を設定します。仕事用は Git の本人情報・署名と SSH を職場側で管理します。AI CLI は共有し、仕事用には表示と herdr フックだけを同期します。
+両方に JetBrains Mono Nerd Font、Touch ID sudo、Finder の隠しファイル表示、英語・日本語の優先順を設定します。仕事用は Git の本人情報・署名と SSH を職場側で管理します。仕事用の vendor CLI は Herdr のみです。
 
 ### 仕事用 Mac
 
