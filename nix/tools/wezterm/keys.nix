@@ -1,4 +1,4 @@
-{ lib, prefixKey }:
+{ lib, prefixKey, wsl }:
 let
   lua = lib.generators.mkLuaInline;
   bind = mods: key: action: { inherit key mods; action = lua action; };
@@ -51,7 +51,7 @@ in
         wezterm.open_with(window:get_selection_text_for_pane(pane))
       end),
     })'')
-    (bind "SHIFT" "Enter" ''act.SendString("\x1b\r")'')
+    (bind "SHIFT" "Enter" (if wsl then ''act.SendString("\x1b\r")'' else ''act.SendString("\x1b[13;2u")''))
     (bind "ALT" "[" ''act.SendString("\x1b[91;3u")'')
     (bind "ALT" "]" ''act.SendString("\x1b[93;3u")'')
     (leader "t" ''act.SpawnTab("CurrentPaneDomain")'')

@@ -43,7 +43,7 @@ let
       local act = wezterm.action
       return function(config)
         local keys = ${lib.generators.toLua {} (import ./keys.nix {
-          inherit lib; prefixKey = import ../herdr/prefix.nix;
+          inherit lib wsl; prefixKey = import ../herdr/prefix.nix;
         })}
         for key, value in pairs(keys) do config[key] = value end
       end
