@@ -1,6 +1,10 @@
 { config, lib, pkgs, wsl, ... }:
 {
   home.file.".ssh/config.shared".text = ''
+Host pve pve.private.uvu1.me
+  HostName pve.private.uvu1.me
+  User root
+
 Host dev
   HostName dev.pve.home.manage.uvu1.me
   User dev
