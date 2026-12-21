@@ -10,6 +10,7 @@
       Windows = "";
       Arch = "󰣇";
       Macos = "";
+      NixOS = "";
       Ubuntu = "";
     };
   };
