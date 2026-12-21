@@ -1,4 +1,4 @@
-{ lib, ... }:
+{ config, lib, ... }:
 {
   imports = [
     (import ../common/darwin.nix {
@@ -7,6 +7,12 @@
       homeModules = [ ../tools/wakatime ../tools/ssh ../tools/discord ../tools/deskflow ];
     })
   ];
+
+  networking = {
+    hostName = "fy-mbp";
+    localHostName = config.networking.hostName;
+    computerName = config.networking.hostName;
+  };
 
   system.defaults = {
     # AeroSpace 公式ガイドの推奨値。spans-displays は「ディスプレイごとに個別の
