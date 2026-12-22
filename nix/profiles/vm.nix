@@ -1,4 +1,4 @@
-{ config, pkgs, ... }:
+{ config, pkgs, unstable, ... }:
 let
   # dev で CLI が指定した URL を Herdr のクライアント側で開けるようにする。
   wslviewLink = pkgs.writeShellScriptBin "wslview" ''
@@ -22,6 +22,15 @@ in
 {
   imports = [ ../common/home.nix ../tools/wakatime ];
   _module.args.wsl = false;
+  # Only the op subprocess receives the service account token.
+  _module.args.devOp = pkgs.writeShellScript "dev-op" ''
+    tokenFile="$HOME/.config/op/dev-apikeys.token"
+    [[ -s "$tokenFile" ]] || exit 1
+    OP_SERVICE_ACCOUNT_TOKEN=$(<"$tokenFile") || exit 1
+    [[ "$OP_SERVICE_ACCOUNT_TOKEN" == ops_* ]] || exit 1
+    export OP_SERVICE_ACCOUNT_TOKEN
+    exec ${unstable._1password-cli}/bin/op "$@"
+  '';
   home.username = "dev";
   home.homeDirectory = "/home/${config.home.username}";
 

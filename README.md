@@ -138,8 +138,12 @@ registryを仲介して悪性packageのinstallをblockするsecurity proxyです
 これらのfileはすべてtokenを含むため、端末ローカルに留めrepositoryでは追跡しません。
 mise dotfilesにも載せません。
 
+WakaTime (`Wakatime/credential`) と Takumi Guard は `dev-apikeys` を共用します。
+Mac・Arch WSL はデスクトップ連携、pve-dev / home-dev は同 Vault の読み取り専用 Service Account を使います。
+VM では `~/.config/op/dev-apikeys.token` にトークンのみを保存（所有者のみ読み書き、0600）してから Home Manager を switch します。未配置時は対話ログインしません。
+
 tokenは`TAKUMI_GUARD_TOKEN`、無ければ1Password CLIの`op read`で
-`op://Private/Takumi Guard/credential`から取得します。WSLでは`op` aliasと同じく
+`op://dev-apikeys/Takumi Guard/credential`から取得します。WSLでは`op` aliasと同じく
 Windows側のCLIを使います。どちらからも取得できない場合は、未設定の対象だけ匿名
 （token無し）で有効化して終了します。1Password未sign inの端末で`dotflow update`を
 止めず、blockだけは必ず効く状態にするためです。既にtoken付きで設定済みの対象は、
@@ -153,7 +157,7 @@ curl -X POST https://npm.flatt.tech/api/v1/tokens \
   -d '{"email": "<アドレス>", "language": "ja"}'
 ```
 
-を実行し、welcome mailに届く`tg_anon_...`を1Passwordの`Private`金庫にitem名
+を実行し、welcome mailに届く`tg_anon_...`を1Passwordの`dev-apikeys`金庫にitem名
 `Takumi Guard`で保存します。1つのtokenでnpm / PyPI / RubyGems / Go共通に使えます。
 
 手で確認・適用する場合は次を実行します。

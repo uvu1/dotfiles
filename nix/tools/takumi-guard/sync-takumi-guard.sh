@@ -11,7 +11,7 @@
 # 端末で dotflow update を止めず、かつブロック機能だけは必ず効く状態にするため。
 set -euo pipefail
 
-op_item='op://Private/Takumi Guard/credential'
+op_item='op://dev-apikeys/Takumi Guard/credential'
 npm_registry='https://npm.flatt.tech/'
 npm_auth_key='//npm.flatt.tech/:_authToken'
 rubygems_mirror_key='mirror.https://rubygems.org'
@@ -59,6 +59,10 @@ skip() { printf 'Skipped %s (command not found)\n' "$1"; }
 # zsh の alias (nix/tools/shell/default.nix) はスクリプトに効かないので、
 # WSL では Windows 側の op.exe を同じ規則で自前に解決する。
 resolve_op() {
+  if [ -n "${TAKUMI_OP_BIN:-}" ]; then
+    printf '%s' "$TAKUMI_OP_BIN"
+    return
+  fi
   if command -v op >/dev/null 2>&1; then
     printf 'op'
     return 0

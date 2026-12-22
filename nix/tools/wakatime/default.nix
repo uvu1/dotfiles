@@ -1,4 +1,4 @@
-{ config, lib, pkgs, unstable, wsl, ... }:
+{ config, lib, pkgs, unstable, wsl, devOp, ... }:
 let
   # Codex の WakaTime プラグインは PATH を見ず ~/.wakatime の固定名を使い、
   # --version が GitHub の最新版と違うと上書きダウンロードする。<local-build> を
@@ -48,11 +48,11 @@ let
     find "$lock" -maxdepth 0 -mmin +1 -exec rmdir {} + 2>/dev/null
     mkdir "$lock" 2>/dev/null || exit 1
     nohup sh -c '
-      "$1" read --account PQALIUYA7BCFTBUHNZG2INYVYM op://Private/Wakatime/credential >"$2.tmp" &&
+      "$1" read ${lib.optionalString (devOp == null) "--account PQALIUYA7BCFTBUHNZG2INYVYM"} op://dev-apikeys/Wakatime/credential >"$2.tmp" &&
         mv "$2.tmp" "$2"
       rm -f "$2.tmp"
       rmdir "$3"
-    ' sh ${if wsl then "${config.home.homeDirectory}/.local/bin/op.exe" else "${unstable._1password-cli}/bin/op"} "$cache" "$lock" >/dev/null 2>&1 &
+    ' sh ${if devOp != null then devOp else if wsl then "${config.home.homeDirectory}/.local/bin/op.exe" else "${unstable._1password-cli}/bin/op"} "$cache" "$lock" >/dev/null 2>&1 &
     exit 1
   '';
 in
