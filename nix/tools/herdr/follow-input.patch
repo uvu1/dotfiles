@@ -1,0 +1,401 @@
+--- a/src/api/server.rs
++++ b/src/api/server.rs
+@@ -35,6 +35,7 @@
+ const ACCEPT_ERROR_BACKOFF: Duration = Duration::from_millis(50);
+ 
+ pub struct ServerHandle {
++    pub(crate) agents: crate::platform::ssh_agent::SshAgentRegistry,
+     _thread: std::thread::JoinHandle<()>,
+     path: PathBuf,
+     identity: SocketFileIdentity,
+@@ -93,16 +94,10 @@
+     info!(path = %path.display(), "api server listening");
+ 
+     #[cfg(unix)]
+-    let ssh_agents = match crate::platform::ssh_agent::SshAgentRegistry::new(
++    let agents = crate::platform::ssh_agent::SshAgentRegistry::server(
+         crate::platform::ssh_agent::socket_path(),
+-        std::env::var_os("SSH_AUTH_SOCK").map(PathBuf::from),
+-    ) {
+-        Ok(registry) => Some(registry),
+-        Err(error) => {
+-            warn!(%error, "SSH agent refresh unavailable; retaining inherited pane environment");
+-            None
+-        }
+-    };
++    )?;
++    let ssh_agents = Some(agents.clone());
+ 
+     if let Some(capabilities) = capabilities.as_mut() {
+         capabilities.ssh_agent_registration = {
+@@ -160,6 +155,7 @@
+     };
+ 
+     Ok(ServerHandle {
++        agents,
+         _thread: thread,
+         path,
+         identity,
+@@ -386,7 +382,12 @@
+         Method::ServerSshAgentRegister(params) => {
+             let lease = ssh_agents
+                 .ok_or_else(|| io::Error::other("SSH agent registration is unavailable"))
+-                .and_then(|registry| registry.register(PathBuf::from(params.socket_path)));
++                .and_then(|registry| {
++                    registry.register_bridge(
++                        PathBuf::from(params.socket_path),
++                        crate::platform::ssh_agent::bridge_pid(&stream),
++                    )
++                });
+             let lease = match lease {
+                 Ok(lease) => lease,
+                 Err(error) => {
+--- a/src/platform/ssh_agent.rs
++++ b/src/platform/ssh_agent.rs
+@@ -21,7 +21,47 @@
+ #[derive(Clone)]
+ pub(crate) struct SshAgentRegistry(Arc<Mutex<State>>);
+ 
++#[derive(Default)]
++struct InputSelection {
++    // A bridge probes the terminal socket before registering. The probe can still
++    // be queued at accept time, so the real connection must not lose the lease.
++    bridges: std::collections::HashMap<u32, u64>,
++    clients: std::collections::HashMap<u64, u64>,
++    active: Option<u64>,
++    dirty: bool,
++}
++
++pub(crate) fn bridge_pid(stream: &LocalStream) -> Option<u32> {
++    use std::os::fd::{AsFd, AsRawFd};
++    let LocalStream::UdSocket(socket) = stream;
++    super::socket_peer_pid(socket.as_fd().as_raw_fd())
++}
++
++impl SshAgentRegistry {
++    pub(crate) fn attach(&self, client: u64, pid: u32) {
++        self.0.lock().unwrap().bind_client(client, pid);
++    }
++
++    pub(crate) fn select(&self, client: u64) -> io::Result<()> {
++        self.0.lock().unwrap().select_client(client)
++    }
++
++    pub(crate) fn detach(&self, client: u64) {
++        let mut state = self.0.lock().unwrap();
++        if let Some(id) = state.input.clients.remove(&client) {
++            if Some(id) == state.input.active {
++                state.input.active = None;
++                if let Err(error) = state.publish(Instant::now()) {
++                    tracing::warn!(%error, "could not detach selected agent");
++                }
++            }
++        }
++    }
++}
++
+ struct State {
++    input: InputSelection,
++    follow_input: bool,
+     path: PathBuf,
+     fallback: Option<PathBuf>,
+     agents: Vec<(u64, PathBuf)>,
+@@ -93,7 +133,16 @@
+ }
+ 
+ impl SshAgentRegistry {
++    pub(crate) fn server(path: PathBuf) -> io::Result<Self> {
++        Self::create(path, None, true)
++    }
++
++    #[cfg(test)]
+     pub(crate) fn new(path: PathBuf, inherited: Option<PathBuf>) -> io::Result<Self> {
++        Self::create(path, inherited, false)
++    }
++
++    fn create(path: PathBuf, inherited: Option<PathBuf>, follow_input: bool) -> io::Result<Self> {
+         let inherited = inherited.filter(|path| !path.as_os_str().is_empty());
+         let managed = inherited.is_some()
+             || fs::symlink_metadata(&path).is_ok_and(|metadata| metadata.file_type().is_symlink());
+@@ -103,6 +152,8 @@
+             .filter(|target| target != &path && usable_socket(target))
+             .or_else(|| inherited.filter(|target| target != &path && usable_socket(target)));
+         let mut state = State {
++            input: InputSelection::default(),
++            follow_input,
+             path,
+             fallback,
+             agents: Vec::new(),
+@@ -113,13 +164,22 @@
+             last_check: None,
+             last_probe: None,
+         };
+-        if managed {
++        if follow_input || managed {
+             state.publish(Instant::now())?;
+         }
+         Ok(Self(Arc::new(Mutex::new(state))))
+     }
+ 
++    #[cfg(test)]
+     pub(crate) fn register(&self, path: PathBuf) -> io::Result<SshAgentLease> {
++        self.register_bridge(path, None)
++    }
++
++    pub(crate) fn register_bridge(
++        &self,
++        path: PathBuf,
++        pid: Option<u32>,
++    ) -> io::Result<SshAgentLease> {
+         let mut state = self
+             .0
+             .lock()
+@@ -138,6 +198,9 @@
+             state.agents.retain(|(candidate, _)| *candidate != id);
+             return Err(error);
+         }
++        if let Some(pid) = pid {
++            state.input.bridges.insert(pid, id);
++        }
+         Ok(SshAgentLease {
+             registry: self.clone(),
+             id,
+@@ -146,6 +209,22 @@
+ }
+ 
+ impl State {
++    fn bind_client(&mut self, client: u64, pid: u32) {
++        if let Some(&id) = self.input.bridges.get(&pid) {
++            self.input.clients.retain(|_, lease| *lease != id);
++            self.input.clients.insert(client, id);
++        }
++    }
++
++    fn select_client(&mut self, client: u64) -> io::Result<()> {
++        let next = self.input.clients.get(&client).copied();
++        if self.input.dirty || self.input.active != next {
++            self.input.active = next;
++            self.publish(Instant::now())?;
++        }
++        Ok(())
++    }
++
+     fn ensure_owned(&self) -> io::Result<()> {
+         if let Some(identity) = self.identity {
+             let metadata = fs::symlink_metadata(&self.path)?;
+@@ -167,23 +246,30 @@
+     }
+ 
+     fn publish(&mut self, now: Instant) -> io::Result<()> {
++        self.input.dirty = true;
+         self.ensure_owned()?;
+-        // Keep a working agent rather than letting probes or a second client replace it.
+         let unavailable = self.path.with_extension("unavailable");
+         let observed = self.observe();
+         self.last_probe = Some(now);
+-        let target = self
+-            .fallback
+-            .as_deref()
+-            .filter(|path| live_socket(path))
+-            .or_else(|| {
+-                self.agents
+-                    .iter()
+-                    .map(|(_, path)| path.as_path())
+-                    .find(|path| live_socket(path))
+-            })
+-            .unwrap_or(&unavailable)
+-            .to_path_buf();
++        let target = if self.follow_input {
++            self.agents
++                .iter()
++                .find(|(id, _)| Some(*id) == self.input.active)
++                .map(|(_, path)| path.as_path())
++                .filter(|path| live_socket(path))
++        } else {
++            self.fallback
++                .as_deref()
++                .filter(|path| live_socket(path))
++                .or_else(|| {
++                    self.agents
++                        .iter()
++                        .map(|(_, path)| path.as_path())
++                        .find(|path| live_socket(path))
++                })
++        }
++        .unwrap_or(&unavailable)
++        .to_path_buf();
+         if self.identity.is_none()
+             || fs::read_link(&self.path).ok().as_deref() != Some(target.as_path())
+         {
+@@ -199,6 +285,7 @@
+             self.identity = Some((metadata.dev(), metadata.ino()));
+         }
+         // Record the selection only once it is published, so a failed publish is retried.
++        self.input.dirty = false;
+         self.observed = observed;
+         self.selected = target != unavailable;
+         Ok(())
+@@ -237,7 +324,8 @@
+         // Each probe opens a forwarded SSH channel, so a selected agent is probed again only when a
+         // socket file changes. Without one, retry slowly in case a probe failed transiently.
+         let observed = state.observe();
+-        let retry = !state.selected
++        let retry = (!state.follow_input || state.input.active.is_some())
++            && !state.selected
+             && observed.iter().any(Option::is_some)
+             && state.last_probe.is_none_or(|last| {
+                 now.saturating_duration_since(last) >= UNAVAILABLE_RETRY_INTERVAL
+@@ -252,6 +340,11 @@
+ impl Drop for SshAgentLease {
+     fn drop(&mut self) {
+         if let Ok(mut state) = self.registry.0.lock() {
++            state.input.bridges.retain(|_, id| *id != self.id);
++            state.input.clients.retain(|_, id| *id != self.id);
++            if state.input.active == Some(self.id) {
++                state.input.active = None;
++            }
+             state.agents.retain(|(id, _)| *id != self.id);
+             if let Err(error) = state.publish(Instant::now()) {
+                 tracing::warn!(%error, "could not refresh SSH agent after attachment ended");
+@@ -262,15 +355,48 @@
+ 
+ pub(crate) fn apply_pane_env(command: &mut portable_pty::CommandBuilder) {
+     let path = socket_path();
+-    if fs::symlink_metadata(&path).is_ok_and(|metadata| metadata.file_type().is_symlink()) {
+-        command.env("SSH_AUTH_SOCK", path);
+-    }
++    command.env("SSH_AUTH_SOCK", path);
+ }
+ 
+ #[cfg(test)]
+ mod tests {
+     use super::*;
+     use std::os::unix::net::UnixListener;
++
++    #[test]
++    fn follow_input_only_selects_the_typing_bridge() {
++        let dir = std::env::temp_dir().join(format!("herdr-follow-{}", std::process::id()));
++        fs::create_dir(&dir).unwrap();
++        let stable = dir.join("session.agent");
++        let a = dir.join("mac");
++        let b = dir.join("wsl");
++        let _mac = UnixListener::bind(&a).unwrap();
++        let _wsl = UnixListener::bind(&b).unwrap();
++        let registry = SshAgentRegistry::server(stable.clone()).unwrap();
++        let first = registry.register_bridge(a.clone(), Some(101)).unwrap();
++        registry.attach(0, 101); // queued is_server_listening() probe
++        registry.attach(1, 101);
++        registry.select(0).unwrap();
++        assert!(!stable.exists());
++        registry.select(1).unwrap();
++        let second = registry.register_bridge(b.clone(), Some(102)).unwrap();
++        registry.attach(2, 102);
++        assert_eq!(fs::read_link(&stable).unwrap(), a);
++        registry.select(2).unwrap();
++        assert_eq!(fs::read_link(&stable).unwrap(), b);
++        registry.select(3).unwrap(); // no forwarding
++        assert!(!stable.exists());
++        registry.select(2).unwrap();
++        drop(second);
++        assert!(!stable.exists());
++        registry.select(1).unwrap();
++        assert_eq!(fs::read_link(&stable).unwrap(), a);
++        registry.detach(1);
++        assert!(!stable.exists());
++        drop(first);
++        drop(registry);
++        fs::remove_dir_all(dir).unwrap();
++    }
+ 
+     #[test]
+     fn server_without_an_agent_leaves_local_pane_agent_setup_alone() {
+--- a/src/server/client_accept.rs
++++ b/src/server/client_accept.rs
+@@ -12,6 +12,7 @@
+ pub(crate) fn accept_pending_client_connections(
+     listener: &LocalListener,
+     next_client_id: &mut u64,
++    agents: Option<&crate::platform::ssh_agent::SshAgentRegistry>,
+     should_quit: &Arc<AtomicBool>,
+     server_event_tx: &mpsc::Sender<ServerEvent>,
+ ) -> io::Result<()> {
+@@ -29,6 +30,11 @@
+                     continue;
+                 }
+ 
++                if let (Some(registry), Some(pid)) =
++                    (agents, crate::platform::ssh_agent::bridge_pid(&stream))
++                {
++                    registry.attach(client_id, pid);
++                }
+                 let should_quit = should_quit.clone();
+                 let server_event_tx = server_event_tx.clone();
+                 let spawned = crate::thread_spawn::spawn_named("herdr-client-conn", move || {
+--- a/src/server/headless.rs
++++ b/src/server/headless.rs
+@@ -962,6 +962,9 @@
+             })
+         });
+         let was_foreground = self.foreground_client_id == Some(client_id);
++        if let Some(api) = &self.api_server {
++            api.agents.detach(client_id);
++        }
+         let removed = self.clients.remove(&client_id);
+         self.tab_geometry_controllers
+             .retain(|_, controller_id| *controller_id != client_id);
+@@ -1049,6 +1052,7 @@
+         accept_pending_client_connections(
+             &self.client_listener,
+             &mut self.next_client_id,
++            self.api_server.as_ref().map(|api| &api.agents),
+             &self.should_quit,
+             &self.server_event_tx,
+         )
+@@ -2422,6 +2426,9 @@
+                     }
+                     return runtime.scroll_metrics() != scroll_before;
+                 }
++                if !select_input_agent(&self.api_server, client_id, &events) {
++                    return false;
++                }
+                 let interaction = client_pane_input_has_interaction(&events);
+                 if let Some(client) = self.clients.get_mut(&client_id) {
+                     client
+@@ -2512,6 +2519,9 @@
+                         warn!(client_id, terminal_id, err = %err, "targeted client popup release failed");
+                     }
+                     return runtime.scroll_metrics() != scroll_before;
++                }
++                if !select_input_agent(&self.api_server, client_id, &events) {
++                    return false;
+                 }
+                 let interaction = client_pane_input_has_interaction(&events);
+                 if let Some(client) = self.clients.get_mut(&client_id) {
+@@ -3392,6 +3402,27 @@
+     )
+ }
+ 
++fn select_input_agent(
++    api: &Option<api::ServerHandle>,
++    client_id: u64,
++    events: &[protocol::ClientPaneInputEvent],
++) -> bool {
++    use protocol::ClientPaneInputEvent::{Key, Paste, TextCommit};
++    if events.iter().any(|event| match event {
++        Key { kind, .. } => !matches!(kind, protocol::ClientKeyKind::Release),
++        Paste(text) | TextCommit(text) => !text.is_empty(),
++        _ => false,
++    }) {
++        if let Some(api) = api {
++            if let Err(error) = api.agents.select(client_id) {
++                warn!(%error, "could not switch SSH agent before input");
++                return false;
++            }
++        }
++    }
++    true
++}
++
+ fn client_pane_input_has_interaction(events: &[protocol::ClientPaneInputEvent]) -> bool {
+     events
+         .iter()

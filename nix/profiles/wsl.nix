@@ -28,6 +28,7 @@ in
 {
   imports = [ ../common/home.nix ../tools/wakatime ../tools/ssh ../tools/discord ../tools/wezterm ];
   _module.args.wsl = true;
+  programs.herdrDevPorts.enable = true;
   home.username = "uvu1";
   home.homeDirectory = "/home/${config.home.username}";
 

@@ -22,7 +22,6 @@ in
       not_found_auto_install = false;
     };
     tools = lib.optionalAttrs (!dotflowFromNix) bootstrapTools
-      // lib.optionalAttrs (!workMac) (import ./ai-tools.nix)
-      // { herdr = "latest"; };
+      // lib.optionalAttrs (!workMac) (import ./ai-tools.nix);
   };
 }

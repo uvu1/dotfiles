@@ -1,12 +1,12 @@
 # dotfiles
 
-macOS、Arch WSL、Ubuntu ホスト `pve-dev` の開発環境を Nix、Home Manager、nix-darwin で管理します。
+macOS、Arch WSL、NixOS ホスト `home-dev` の開発環境を Nix、Home Manager、nix-darwin で管理します。
 設定の正本はこのリポジトリの `master` です。ネイティブ Arch は管理しません。
 Windows には WezTerm の設定と背景画像だけを WSL から配布します。
 
 ## 構成
 
-- `flake.nix`: macOS の nix-darwin、Arch WSL と `pve-dev` の Home Manager standalone、mise 用 nixpkgs-unstable の固定
+- `flake.nix`: macOS の nix-darwin、Arch WSL と `home-dev` の Home Manager standalone、mise 用 nixpkgs-unstable の固定
 - `nix/profiles/`: 4環境の入口（darwin-work、darwin-personal、wsl、vm）
 - `nix/common/`: 共通の Home Manager・開発ツール・macOS 設定
 - `nix/tools/<tool>/`: ツールの Nix 定義、Lua・シェル実装、素材
@@ -62,7 +62,9 @@ miseが担うのは次の2つだけです。
    gem製のLSPはインタプリタがビルド時のrubyに固定されるため、Gemfileが別のrubyを
    pinしているプロジェクトでは `mise.local.toml` に `gem:ruby-lsp` を宣言します
    （詳細と症状は [Neovim 運用ノート](docs/agents/nvim.md)）。
-2. **vendor CLI。** Herdr は全環境、Claude、Codex、agent-browser、Pi は個人環境のみ mise で管理します。
+2. **vendor CLI。** Claude、Codex、agent-browser、Pi は個人環境のみ mise で管理します。
+
+Herdr は全環境で公式 Flake の正式タグを固定し、Home Manager から配布します。週次の確認では新しい正式版があれば `flake.nix` の `herdr.url` のタグを変更し、`nix flake lock` で更新します。`uvu1@home-dev` では入力端末に SSH Agent を切り替え、個人 Mac・WSL では Herdr から `dev` への接続中に VM のユーザー所有 TCP ポート（1024 以上）を手元の `127.0.0.1` の同じ番号へ転送します。移行と検証は [Herdr の運用メモ](docs/agents/herdr.md) を参照してください。
    提供元の出荷に追従するため`latest` を指定しています。
 
 sheldonはmiseを `mise activate zsh`（PATH activation）で有効化します。`--shims` は
@@ -139,7 +141,7 @@ registryを仲介して悪性packageのinstallをblockするsecurity proxyです
 mise dotfilesにも載せません。
 
 WakaTime (`Wakatime/credential`) と Takumi Guard は `dev-apikeys` を共用します。
-Mac・Arch WSL はデスクトップ連携、pve-dev / home-dev は同 Vault の読み取り専用 Service Account を使います。
+Mac・Arch WSL はデスクトップ連携、home-dev は同 Vault の読み取り専用 Service Account を使います。
 VM では `~/.config/op/dev-apikeys.token` にトークンのみを保存（所有者のみ読み書き、0600）してから Home Manager を switch します。未配置時は対話ログインしません。
 
 tokenは`TAKUMI_GUARD_TOKEN`、無ければ1Password CLIの`op read`で
@@ -198,7 +200,7 @@ cd $(mktemp -d) && printf 'source "https://rubygems.org"\ngem "hola-takumi", "0.
 | `darwin-personal` | `uvu1-mac` |
 | `darwin-work` | `work-mac` |
 | `wsl` | `uvu1@arch-wsl` |
-| `vm` | `dev@pve-dev` |
+| `vm` | `uvu1@home-dev` |
 | `lima-personal` | `lima-personal` |
 | `lima-work` | `lima-work` |
 
@@ -369,14 +371,14 @@ dotflow update
 
 WSL profile は Home Manager を適用し、Windows の WezTerm、AI 設定、Takumi Guard も更新します。
 
-## Ubuntu (`pve-dev`)
+## NixOS (`home-dev` / `ssh dev`)
 
-`dev@pve-dev` は x86_64 Linux の `dev` ユーザー (`/home/dev`) 向けの Home Manager プロファイルです。
+OS は `/etc/nixos`、ユーザー環境は `~/dotfiles` から個別に管理します。`uvu1@home-dev` は x86_64 Linux の `uvu1` ユーザー (`/home/uvu1`) 向けの Home Manager プロファイルです。
 Nix と Home Manager が導入済みの状態で、リポジトリルートから適用します。
 
 ```sh
 NIX_CONFIG='extra-experimental-features = nix-command flakes' \
-  home-manager switch --flake '.#dev@pve-dev'
+  home-manager switch --flake '.#uvu1@home-dev'
 ```
 
 初回登録では `vm` を選びます。以降は `dotflow rebuild` または `dotflow update` を使用します。適用した世代は `home-manager generations` で確認できます。

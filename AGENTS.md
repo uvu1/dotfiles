@@ -4,7 +4,7 @@
 
 - Treat this repository's `master` branch as the source of truth. `chezmoi-master` is migration history only.
 - Keep every globally available tool in Nix and Home Manager: the base environment, language servers, linters, formatters, everyday CLIs, and the fallback language runtimes. `flake.lock` is what pins them.
-- Keep mise for per-project version switching plus the vendor CLIs that must track upstream weekly (`claude`, `aqua:openai/codex`, `herdr`, `aqua:vercel-labs/agent-browser`, `npm:@earendil-works/pi-coding-agent`). Declare project runtimes in that project's own `mise.toml` or idiomatic version file, never in the global toolset.
+- Keep mise for per-project version switching plus the vendor CLIs that must track upstream weekly (`claude`, `aqua:openai/codex`, `aqua:vercel-labs/agent-browser`, `npm:@earendil-works/pi-coding-agent`). Declare project runtimes in that project's own `mise.toml` or idiomatic version file, never in the global toolset.
 - Declare user configuration and delivery in `nix/tools/`. Lua callbacks, shell scripts, skills and assets can stay in their native files beside their tool module.
 - Keep updates in `.dotflow.toml`. Select personal services in the corresponding environment profile. WSL activation installs generated WezTerm files into Windows.
 

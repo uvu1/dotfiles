@@ -49,7 +49,7 @@ platform = "linux"
 
 [[profiles.vm.rebuild]]
 program = "home-manager"
-args = ["switch", "--flake", "{repo}#dev@pve-dev"]
+args = ["switch", "--flake", "{repo}#uvu1@home-dev"]
 
 [[profiles.vm.rebuild]]
 program = "mise"

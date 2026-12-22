@@ -1,5 +1,8 @@
 { config, pkgs, unstable, ... }:
 let
+  browserBridge = mode: name: pkgs.writeShellScriptBin name ''
+    exec ${pkgs.python3}/bin/python3 ${../tools/herdr/browser-bridge.py} ${mode} "$@"
+  '';
   # dev で CLI が指定した URL を Herdr のクライアント側で開けるようにする。
   wslviewLink = pkgs.writeShellScriptBin "wslview" ''
     case "''${1:-}" in
@@ -22,6 +25,7 @@ in
 {
   imports = [ ../common/home.nix ../tools/wakatime ];
   _module.args.wsl = false;
+  programs.herdrFollowInput.enable = true;
   # Only the op subprocess receives the service account token.
   _module.args.devOp = pkgs.writeShellScript "dev-op" ''
     tokenFile="$HOME/.config/op/dev-apikeys.token"
@@ -31,10 +35,15 @@ in
     export OP_SERVICE_ACCOUNT_TOKEN
     exec ${unstable._1password-cli}/bin/op "$@"
   '';
-  home.username = "dev";
+  home.username = "uvu1";
   home.homeDirectory = "/home/${config.home.username}";
 
-  home.packages = [ wslviewLink ];
+  home.packages = [
+    wslviewLink
+    (browserBridge "open" "xdg-open")
+    (browserBridge "open" "open")
+    (browserBridge "serve" "dev-browser-serve")
+  ];
 
   # WSL WezTerm sends Shift+Enter as ESC CR even when Pi runs over SSH.
   home.file.".pi/agent/keybindings.json".text = builtins.toJSON {

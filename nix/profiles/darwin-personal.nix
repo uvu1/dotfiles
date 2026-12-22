@@ -4,7 +4,12 @@
     (import ../common/darwin.nix {
       username = "uvu1";
       profile = "macos";
-      homeModules = [ ../tools/wakatime ../tools/ssh ../tools/discord ];
+      homeModules = [
+        ../tools/wakatime
+        ../tools/ssh
+        ../tools/discord
+        { programs.herdrDevPorts.enable = true; }
+      ];
     })
   ];
 

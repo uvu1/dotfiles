@@ -13,4 +13,4 @@ herdr --skill
 
 The binary prints the guide that matches its own version, so it never goes stale; this stub stays fixed across upgrades.
 
-herdr is installed by mise (`nix/tools/mise/default.nix`). Do not run `herdr integration install`: the claude and codex integrations are vendored in the dotfiles repository.
+herdr is installed by Home Manager (`nix/tools/herdr/default.nix`). Do not run `herdr integration install`: the claude and codex integrations are vendored in the dotfiles repository.

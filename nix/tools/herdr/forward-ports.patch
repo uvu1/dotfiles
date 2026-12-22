@@ -1,0 +1,164 @@
+--- a/src/remote.rs
++++ b/src/remote.rs
+@@ -1,5 +1,6 @@
+ mod args;
+ mod attach;
++mod forward_ports;
+ mod host;
+ mod process;
+ mod restart_policy;
+--- a/src/remote/attach.rs
++++ b/src/remote/attach.rs
+@@ -74,15 +74,17 @@
+         require_surface_interest,
+     )?;
+ 
+-    let _bridge = SshStdioBridge::start(
++    let _bridge = SshStdioBridge::start_for_ui(
+         remote.target.clone(),
+         prepared_remote.remote_herdr,
+         local_socket.clone(),
+         session_name.clone(),
+         remote_ssh.options(),
+         false,
++        true,
+     )?;
+ 
++    let _ports = super::forward_ports::start(&remote.target);
+     run_client_process(
+         &local_socket,
+         &reattach_command,
+@@ -2777,6 +2779,27 @@
+         ssh_options: Option<&ManagedSshOptions>,
+         noninteractive: bool,
+     ) -> io::Result<Self> {
++        Self::start_for_ui(
++            target,
++            remote_herdr,
++            local_socket,
++            session_name,
++            ssh_options,
++            noninteractive,
++            false,
++        )
++    }
++
++    pub(super) fn start_for_ui(
++        target: String,
++        remote_herdr: RemoteHerdr,
++        local_socket: PathBuf,
++        session_name: String,
++        ssh_options: Option<&ManagedSshOptions>,
++        noninteractive: bool,
++        ui: bool,
++    ) -> io::Result<Self> {
++        let forward_agent = ui && target == "dev";
+         Self::start_command(
+             target,
+             if noninteractive && remote_herdr.bridge_idle_timeout {
+@@ -2789,6 +2812,7 @@
+             local_socket,
+             ssh_options,
+             noninteractive,
++            forward_agent,
+         )
+     }
+ 
+@@ -2798,6 +2822,7 @@
+         local_socket: PathBuf,
+         ssh_options: Option<&ManagedSshOptions>,
+         noninteractive: bool,
++        forward_agent: bool,
+     ) -> io::Result<Self> {
+         crate::ipc::prepare_socket_path(&local_socket, |path| {
+             format!("remote bridge is already listening at {}", path.display())
+@@ -2839,6 +2864,7 @@
+                             &remote_command,
+                             thread_ssh_options.as_ref(),
+                             noninteractive,
++                            forward_agent,
+                             &thread_stop,
+                         ) {
+                             let _ =
+@@ -2951,6 +2977,12 @@
+     let dir = crate::platform::create_remote_ssh_config_dir(SSH_CONTROL_SOCKET_NAME)?;
+     let path = dir.join("config");
+     let mut contents = String::new();
++    #[cfg(target_os = "macos")]
++    if target == "dev" {
++        contents.push_str(
++            "IdentityAgent \"~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock\"\n",
++        );
++    }
+     if let Some(include) = ssh_user_config_include(paths.user_config.as_deref()) {
+         contents.push_str(&format!("Include {include}\n"));
+     }
+@@ -3044,11 +3076,21 @@
+     remote_command: &str,
+     ssh_options: Option<&ManagedSshOptions>,
+     noninteractive: bool,
++    forward_agent: bool,
+     bridge_stop: &Arc<AtomicBool>,
+ ) -> io::Result<()> {
+     let upload_stop = Arc::new(BridgeUploadStop::new()?);
+     let mut command = Command::new("ssh");
+-    apply_managed_ssh_options(&mut command, ssh_options);
++    // A shared master created without agent forwarding cannot enable it later.
++    // Give only the dev UI bridge a dedicated, non-persistent connection.
++    if forward_agent {
++        command.args(["-C", "-A", "-S", "none", "-o", "ControlMaster=no"]);
++        if let Some(options) = ssh_options {
++            command.arg("-F").arg(&options.config_path);
++        }
++    } else {
++        apply_managed_ssh_options(&mut command, ssh_options);
++    }
+     if noninteractive {
+         apply_noninteractive_ssh_options(&mut command);
+     }
+--- a/src/remote/saved.rs
++++ b/src/remote/saved.rs
+@@ -4,6 +4,7 @@
+ use super::attach::{find_installed_remote_herdr, RemoteSsh, SshStdioBridge};
+ 
+ pub(crate) struct SavedSshBridge {
++    _ports: Option<super::forward_ports::Guard>,
+     _bridge: SshStdioBridge,
+ }
+ 
+@@ -21,13 +22,14 @@
+     let remote_herdr = find_installed_remote_herdr(&ssh)?;
+     let metadata = remote_herdr.machine_metadata();
+     let path = saved_bridge_path(profile_id);
+-    let bridge = SshStdioBridge::start(
++    let bridge = SshStdioBridge::start_for_ui(
+         target.to_owned(),
+         remote_herdr,
+         path.clone(),
+         session.to_owned(),
+         ssh.options(),
+         true,
++        true,
+     )?;
+     let stream = crate::ipc::connect_local_stream(&path)?;
+     if let Some(metadata) = metadata {
+@@ -36,7 +38,10 @@
+     }
+     Ok(SavedSshStream {
+         stream,
+-        bridge: SavedSshBridge { _bridge: bridge },
++        bridge: SavedSshBridge {
++            _ports: super::forward_ports::start(target),
++            _bridge: bridge,
++        },
+     })
+ }
+ 
+@@ -82,6 +87,7 @@
+             path.clone(),
+             ssh.options(),
+             true,
++            false,
+         )?;
+         Ok(Self {
+             path,

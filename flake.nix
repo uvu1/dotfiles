@@ -26,6 +26,8 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    herdr.url = "github:herdrdev/herdr/v0.9.5";
+
     nix-homebrew.url = "github:zhaofengli/nix-homebrew";
 
     nixos-lima = {
@@ -80,7 +82,7 @@
       };
       homeConfigurations = {
         "uvu1@arch-wsl" = linuxHome ./nix/profiles/wsl.nix;
-        "dev@pve-dev" = linuxHome ./nix/profiles/vm.nix;
+        "uvu1@home-dev" = linuxHome ./nix/profiles/vm.nix;
       };
 
       checks.${darwinSystem} = {
@@ -89,7 +91,7 @@
       };
       checks.${linuxSystem} = {
         home-activation = self.homeConfigurations."uvu1@arch-wsl".activationPackage;
-        pve-dev-home-activation = self.homeConfigurations."dev@pve-dev".activationPackage;
+        home-dev-home-activation = self.homeConfigurations."uvu1@home-dev".activationPackage;
       };
     };
 }

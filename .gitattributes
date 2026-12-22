@@ -1,2 +1,4 @@
 * text=auto eol=lf
 *.jpg binary
+# Unified diffs prefix blank context lines with a space.
+nix/tools/herdr/*.patch whitespace=-blank-at-eol
