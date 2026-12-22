@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "dependencies": {
+    "pirc-extension": "0.7.0",
     "pi-lsp-extension": "1.4.0",
     "pi-subagents": "0.90.0",
     "pi-subs-usage": "0.2.2",

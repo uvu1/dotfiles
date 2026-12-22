@@ -8,7 +8,7 @@ in pkgs.buildNpmPackage {
     root = ./.;
     fileset = pkgs.lib.fileset.unions [ ./package.json ./package-lock.json ];
   };
-  npmDepsHash = "sha256-ZJUiLrnMNLdV4Sszh5TrciE9HlcQZU1Nc8IYrWwqjWw=";
+  npmDepsHash = "sha256-Vghl1o31KphIZ6kfXaOpGXMcyZiSP8zSXcfFDTBlTVc=";
   # Pi supplies the host APIs. Use the bundled node-pty binaries, not install scripts.
   npmFlags = [ "--legacy-peer-deps" "--ignore-scripts" ];
   dontNpmBuild = true;
