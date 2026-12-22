@@ -1,4 +1,4 @@
-{ config, pkgs, lib, workMac, ... }:
+{ config, pkgs, lib, ... }:
 let
   keyboard = builtIn: {
     type = "device_if";
@@ -48,12 +48,12 @@ let
     simple_modifications = [
       { from.apple_vendor_top_case_key_code = "keyboard_fn"; to = [ { key_code = "left_control"; } ]; }
     ];
-    complex_modifications.rules = [ keyboardModifiers ] ++ lib.optionals (!workMac) [
+    complex_modifications.rules = [
+      keyboardModifiers
       {
         description = "External keyboards: Insert -> F18 (toggle IME)";
         manipulators = [ (modifier (keyboard false) "insert" { key_code = "f18"; }) ];
       }
-    ] ++ [
       {
         manipulators = [ {
           type = "basic";
