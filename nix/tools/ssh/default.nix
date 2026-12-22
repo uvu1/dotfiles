@@ -6,9 +6,8 @@ Host pve pve.private.uvu1.me
   User root
 
 Host dev
-  HostName dev.pve.home.manage.uvu1.me
-  User dev
-  ForwardAgent yes
+  HostName dev.private.uvu1.me
+  User uvu1
   '';
 
   # WSL は旧 Windows 由来の生成済み config からも移行する。
