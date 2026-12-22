@@ -1,21 +1,31 @@
 { config, pkgs, lib, workMac, ... }:
 let
-  modifier = builtIn: from: to: {
+  keyboard = builtIn: {
+    type = "device_if";
+    identifiers = [ { is_built_in_keyboard = builtIn; } ];
+  };
+  # Apple keyboards can use either vendor ID depending on the transport.
+  externalPCKeyboard = {
+    type = "device_unless";
+    identifiers = [
+      { is_built_in_keyboard = true; }
+      { vendor_id = 1452; }
+      { vendor_id = 76; }
+    ];
+  };
+  modifier = device: from: to: {
     type = "basic";
-    conditions = [ {
-      type = "device_if";
-      identifiers = [ { is_built_in_keyboard = builtIn; } ];
-    } ];
+    conditions = [ device ];
     from = { key_code = from; modifiers.optional = [ "any" ]; };
     to = [ to ];
   };
-  externalModifiers = {
-    description = "External PC keyboards: Win -> Option, Alt -> Command";
+  keyboardModifiers = {
+    description = "Built-in: right Option -> Fn; external PC keyboards: swap Command and Option";
     manipulators = [
-      (modifier true "right_option" { apple_vendor_top_case_key_code = "keyboard_fn"; })
+      (modifier (keyboard true) "right_option" { apple_vendor_top_case_key_code = "keyboard_fn"; })
     ] ++ lib.concatMap (side: [
-      (modifier false "${side}_command" { key_code = "${side}_option"; })
-      (modifier false "${side}_option" { key_code = "${side}_command"; })
+      (modifier externalPCKeyboard "${side}_command" { key_code = "${side}_option"; })
+      (modifier externalPCKeyboard "${side}_option" { key_code = "${side}_command"; })
     ]) [ "left" "right" ];
   };
   terminalException = {
@@ -37,13 +47,11 @@ let
     virtual_hid_keyboard.keyboard_type_v2 = "ansi";
     simple_modifications = [
       { from.apple_vendor_top_case_key_code = "keyboard_fn"; to = [ { key_code = "left_control"; } ]; }
-    ] ++ lib.optional workMac
-      { from.key_code = "right_option"; to = [ { apple_vendor_top_case_key_code = "keyboard_fn"; } ]; };
-    complex_modifications.rules = lib.optionals (!workMac) [
-      externalModifiers
+    ];
+    complex_modifications.rules = [ keyboardModifiers ] ++ lib.optionals (!workMac) [
       {
         description = "External keyboards: Insert -> F18 (toggle IME)";
-        manipulators = [ (modifier false "insert" { key_code = "f18"; }) ];
+        manipulators = [ (modifier (keyboard false) "insert" { key_code = "f18"; }) ];
       }
     ] ++ [
       {
