@@ -71,11 +71,31 @@ let
       }
     ];
   };
+  defaults = pkgs.writeText "karabiner.json" (builtins.toJSON { profiles = [ profile ]; });
+  target = "${config.xdg.configHome}/karabiner/karabiner.json";
+  install = import ../../lib/install-file.nix { inherit pkgs lib; };
 in
 {
-  home.activation.karabinerSettings = config.lib.dag.entryAfter [ "linkGeneration" ] (
-    (import ../../lib/install-file.nix { inherit pkgs lib; })
-      (pkgs.writeText "karabiner.json" (builtins.toJSON { profiles = [ profile ]; }))
-      "${config.xdg.configHome}/karabiner/karabiner.json"
-  );
+  home.activation.karabinerSettings = config.lib.dag.entryAfter [ "linkGeneration" ] ''
+    (
+      set -e
+      current=${lib.escapeShellArg target}
+      source=${defaults}
+      # Keep only local Modify events choices for keyboard/mouse composites.
+      # Bluetooth identifiers must stay out of the Nix store.
+      if [[ -f "$current" && ! -L "$current" ]]; then
+        source=$(${pkgs.coreutils}/bin/mktemp)
+        trap '${pkgs.coreutils}/bin/rm -f "$source"' EXIT
+        ${pkgs.jq}/bin/jq -ce --slurpfile old "$current" '
+          [ $old[0].profiles[] | select(.selected) | .devices[]?
+            | select(.identifiers.is_keyboard and .identifiers.is_pointing_device)
+            | select(.ignore | type == "boolean")
+            | {identifiers, ignore}
+          ] as $devices
+          | if $devices == [] then . else .profiles[0].devices = $devices end
+        ' ${defaults} > "$source"
+      fi
+      ${install ''"$source"'' target}
+    )
+  '';
 }
