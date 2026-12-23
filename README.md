@@ -6,7 +6,8 @@ WSL から Windows に WezTerm の設定・背景画像と Discord 中継用の 
 
 ## 構成
 
-- `flake.nix`: nix-darwin と Home Manager standalone（WSL・`home-dev`）の組み立て
+- `flake.nix`: nix-darwin（Mac）、NixOS（`home-dev`）、Home Manager standalone（WSL）の組み立て
+- `nix/hosts/home-dev/`: 開発 VM の OS・既存ディスク構成。仮想マシンの作成自体は管理しない
 - `nix/profiles/`: 4環境の入口（darwin-personal、darwin-work、wsl、vm）
 - `nix/common/`: 共通の Home Manager・開発ツール・macOS 設定
 - `nix/tools/<tool>/`: ツールの Nix 定義、Lua・シェル実装、素材
@@ -205,7 +206,7 @@ make test            # コマンドと現環境のユーザー設定を隔離テ
 | `darwin-personal` | `uvu1-mac` |
 | `darwin-work` | `work-mac` |
 | `wsl` | `uvu1@arch-wsl` |
-| `vm` | `uvu1@home-dev` |
+| `vm` | `home-dev`（NixOS + Home Manager） |
 
 `scripts/profile check` は適用せずに選択先を表示します。Mac はアカウント、Linux は WSL のカーネル名または `home-dev` のホスト名で判定します。新規ファイルを Git flake に含めるには `git add -N <path>` などで登録します。
 
@@ -372,16 +373,21 @@ WSL profile は Home Manager を適用し、Windows の WezTerm、AI 設定、Ta
 
 ## NixOS (`home-dev` / `ssh dev`)
 
-OS は `/etc/nixos`、ユーザー環境は `~/dotfiles` から個別に管理します。`uvu1@home-dev` は x86_64 Linux の `uvu1` ユーザー (`/home/uvu1`) 向けの Home Manager プロファイルです。
-Nix と Home Manager が導入済みの状態で、リポジトリルートから適用します。
+既存の x86_64 QEMU ゲスト専用です。`nix/hosts/home-dev/default.nix` が OS、`nix/profiles/vm.nix` がユーザー設定を管理します。`make apply` は `sudo nixos-rebuild switch --flake .#home-dev` を実行し、両方を反映します。既存の `/dev/sda`（BIOS + GPT、ext4）を使います。移行時に disko のフォーマットや再インストールは行いません。
+
+初回は VM の作業ツリー差分を保存・照合してから新しい構成を取得し、既存の SSH セッションと復旧用コンソールを確保します。ログインに使う 1Password の秘密鍵はクライアント側に残し、VM の `/etc/nixos/key.pub` と `~/.ssh/authorized_keys` は削除しないでください。前者は `uvu1` 専用の公開鍵ファイルとして参照するため、旧 `/etc/nixos` を丸ごと消してはいけません。VM 内の 1Password サービスアカウントとは別です。
 
 ```sh
-NIX_CONFIG='extra-experimental-features = nix-command flakes' \
-  home-manager switch --flake '.#uvu1@home-dev'
+cd ~/dotfiles
 scripts/profile check
+nix build --no-link .#nixosConfigurations.home-dev.config.system.build.toplevel
+sudo nixos-rebuild dry-activate --flake .#home-dev
+# 差分を確認した後に実行（Make 導入前は上記の switch コマンド）
+make apply
+systemctl status home-manager-uvu1.service
 ```
 
-以降は `make apply` または `make update` を使用します。適用した世代は `home-manager generations` で確認できます。
+新しい端末から `ssh dev` を確認してから既存セッションを閉じます。必要なら VM のコンソールから `sudo nixos-rebuild switch --rollback` で以前の OS 世代に戻します。旧 standalone Home Manager のユーザー設定は OS のロールバックとは別に確認してください。
 
 ## Neovim から SSH 先を編集
 

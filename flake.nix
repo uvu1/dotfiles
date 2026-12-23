@@ -35,6 +35,11 @@
     };
 
     nix-homebrew.url = "github:zhaofengli/nix-homebrew";
+
+    disko = {
+      url = "github:nix-community/disko";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
@@ -48,11 +53,6 @@
     let
       linuxSystem = "x86_64-linux";
       darwinSystem = "aarch64-darwin";
-      linuxHome = profile: home-manager.lib.homeManagerConfiguration {
-        pkgs = import nixpkgs { system = linuxSystem; };
-        extraSpecialArgs = { inherit inputs; };
-        modules = [ profile ];
-      };
       mac = profile: nix-darwin.lib.darwinSystem {
         system = darwinSystem;
         specialArgs = { inherit inputs; };
@@ -68,9 +68,23 @@
         uvu1-mac = mac ./nix/profiles/darwin-personal.nix;
         work-mac = mac ./nix/profiles/darwin-work.nix;
       };
-      homeConfigurations = {
-        "uvu1@arch-wsl" = linuxHome ./nix/profiles/wsl.nix;
-        "uvu1@home-dev" = linuxHome ./nix/profiles/vm.nix;
+      homeConfigurations."uvu1@arch-wsl" = home-manager.lib.homeManagerConfiguration {
+        pkgs = import nixpkgs { system = linuxSystem; };
+        extraSpecialArgs = { inherit inputs; };
+        modules = [ ./nix/profiles/wsl.nix ];
+      };
+      nixosConfigurations.home-dev = nixpkgs.lib.nixosSystem {
+        system = linuxSystem;
+        modules = [
+          inputs.disko.nixosModules.disko
+          home-manager.nixosModules.home-manager
+          ./nix/hosts/home-dev
+          {
+            home-manager.extraSpecialArgs = { inherit inputs; };
+            home-manager.useGlobalPkgs = true;
+            home-manager.users.uvu1 = ./nix/profiles/vm.nix;
+          }
+        ];
       };
 
       checks.${darwinSystem} = {
@@ -79,7 +93,7 @@
       };
       checks.${linuxSystem} = {
         home-activation = self.homeConfigurations."uvu1@arch-wsl".activationPackage;
-        home-dev-home-activation = self.homeConfigurations."uvu1@home-dev".activationPackage;
+        home-dev = self.nixosConfigurations.home-dev.config.system.build.toplevel;
       };
     };
 }

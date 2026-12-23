@@ -18,14 +18,28 @@ case $profile in
   *-mac)
     switch=(sudo darwin-rebuild switch --flake ".#$profile")
     home="darwinConfigurations.$profile.config.home-manager.users.$(id -un)" ;;
-  *)
+  home-dev)
+    switch=(sudo nixos-rebuild switch --flake .#home-dev)
+    home=nixosConfigurations.home-dev.config.home-manager.users.uvu1 ;;
+  arch-wsl)
     switch=(home-manager switch --flake ".#uvu1@$profile")
     home="homeConfigurations.\"uvu1@$profile\"" ;;
 esac
 
 case ${1-} in
   check) printf 'Profile: %s\n' "$profile" ;;
-  apply) exec "${switch[@]}" ;;
+  apply)
+    if [[ $profile == home-dev ]]; then
+      # Do not deploy a system with the VM's login key missing or replaced.
+      key=/etc/nixos/key.pub
+      current=/etc/ssh/authorized_keys.d/uvu1
+      fingerprint=$(ssh-keygen -lf "$key")
+      if [[ -f $current && $(ssh-keygen -lf "$current") != "$fingerprint" ]]; then
+        echo 'Check the VM login key before switching' >&2
+        exit 1
+      fi
+    fi
+    exec "${switch[@]}" ;;
   test)
     generation=$(nix build --no-link --print-out-paths ".#$home.activationPackage")
     files="$generation/home-files"

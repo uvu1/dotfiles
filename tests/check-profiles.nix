@@ -3,10 +3,11 @@
 let
   flake = builtins.getFlake (toString ../.);
   lib = flake.inputs.nixpkgs.lib;
+  host = flake.nixosConfigurations.home-dev.config;
   profiles = {
     darwin-personal = flake.darwinConfigurations.uvu1-mac.config.home-manager.users.uvu1;
     darwin-work = flake.darwinConfigurations.work-mac.config.home-manager.users.user;
-    vm = flake.homeConfigurations."uvu1@home-dev".config;
+    vm = host.home-manager.users.uvu1;
     wsl = flake.homeConfigurations."uvu1@arch-wsl".config;
   };
   personal = [ "darwin-personal" "vm" "wsl" ];
@@ -18,6 +19,10 @@ let
     in lib.assertMsg (actual == builtins.sort builtins.lessThan expected)
       "${feature}: expected ${builtins.toJSON expected}, got ${builtins.toJSON actual}";
 in
+assert host.fileSystems."/".device == "/dev/disk/by-partlabel/disk-main-root";
+assert host.boot.loader.grub.devices == [ "/dev/sda" ];
+assert host.services.openssh.enable && !host.services.openssh.settings.PasswordAuthentication;
+assert host.environment.etc."ssh/authorized_keys.d/uvu1".source == "/etc/nixos/key.pub";
 assert check "GNU Make" (builtins.attrNames profiles) (c: lib.any (p: lib.getName p == "gnumake") c.home.packages);
 assert lib.all (host: let activation = host.config.homebrew.onActivation;
   in !activation.autoUpdate && !activation.upgrade && activation.cleanup == "none")

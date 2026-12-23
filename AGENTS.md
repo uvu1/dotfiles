@@ -6,6 +6,7 @@
 - Keep every globally available tool in Nix and Home Manager: the base environment, language servers, linters, formatters, everyday CLIs, and the fallback language runtimes. `flake.lock` is what pins them.
 - Use mise only for per-project tools and runtimes. Declare them in the project's own `mise.toml` or idiomatic version file. Personal profiles get Pi from its official stable Flake, Claude Code from nixpkgs-unstable and agent-browser from the hash-pinned official binaries in `nix/tools/ai/agent-browser.nix`.
 - Declare user configuration and delivery in `nix/tools/`. Lua callbacks, shell scripts, skills and assets can stay in their native files beside their tool module.
+- `home-dev` uses `nixosConfigurations.home-dev` with embedded Home Manager. Preserve the VM-local SSH public key at `/etc/nixos/key.pub` and the existing disk layout. Never format disks during updates.
 - Keep entry points in `Makefile` and the profile, Git update and pin update logic in `scripts/`. Select personal services in the corresponding environment profile. WSL activation installs generated WezTerm files into Windows.
 
 ## Changes

@@ -23,6 +23,7 @@ class Commands(unittest.TestCase):
             self.env.pop(name, None)
         self.stub('uname', 'case "$1" in -sm) echo "$OS";; -r) echo "$KERNEL";; -n) echo "$HOST";; esac')
         self.stub('id', 'echo "$ACCOUNT"')
+        self.stub('ssh-keygen', 'exit "${KEY_RC-0}"')
         self.stub('git', '''case "$1" in
           symbolic-ref) echo "${BRANCH-master}";; remote) echo "${ORIGIN-git@github.com:uvu1/dotfiles.git}";;
           status) echo "${DIRTY-}";; pull) echo "$*" >> log; exit "${PULL_RC-0}";; *) exit 2;; esac''')
@@ -48,6 +49,9 @@ class Commands(unittest.TestCase):
             self.assertEqual(self.invoke('apply', ACCOUNT=user, OS='Darwin arm64'),
                              ['sudo darwin-rebuild switch --flake .#' + target])
         self.assertEqual(self.invoke('apply'), ['home-manager switch --flake .#uvu1@arch-wsl'])
+        self.assertEqual(self.invoke('apply', KERNEL='linux', HOST='home-dev'),
+                         ['sudo nixos-rebuild switch --flake .#home-dev'])
+        self.assertEqual(self.invoke('apply', False, KERNEL='linux', HOST='home-dev', KEY_RC='1'), [])
         self.assertEqual(self.invoke('apply', False, KERNEL='linux', HOST='other'), [])
         self.assertEqual(self.invoke('apply', False, ACCOUNT='root'), [])
 
