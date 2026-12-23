@@ -5,8 +5,9 @@ Neovim は 0.13 以降専用。手元は `flake.lock`、プラグインは `nix/
 
 ## 責務
 
-- `config/`: 起動、基本オプション、自動保存、手元と SSH 先の環境差。
-- `plugins/`: 各プラグインの設定と公開 API による接続。既定値は操作方針として意図がある場合だけ明示する。
+- `default.nix` / `keymaps.nix`: Nixvim のオプション・診断・autocmd 登録と常時有効なキー。`runtime/lua/config/` に起動処理、環境差、autocmd のコールバック、Snacks の動的トグルを置く。
+- `specs.nix`: 固定したリポジトリと静的設定から Nixvim の Lua 変換で lazy.nvim の spec を生成する。SSH 先でも同じファイルを使うため、ストアのパスは埋め込まない。遅延ロードの契機になるキーは spec に残す。
+- `runtime/lua/plugins/`: 実行時判定やコールバックのあるプラグインの設定と公開 API による接続。既定値は操作方針として意図がある場合だけ明示する。
 - `lib/buffer.lua`: 自動保存・整形・lint が対象にする通常ファイルの判定。
 - `lib/project.lua`: formatter / lint の採用設定や bundle の探索。診断集計のプロジェクト範囲とは別の責務。
 - `lib/mise.lua`: プロジェクト処理系で LSP / lint を実行するための argv と環境。単なる汎用 wrapper に統合しない。
@@ -77,12 +78,17 @@ Rubocop と二重化しない。
 ## 検証と調査
 
 ```sh
-python3 tests/test_nvim_config.py
+generation=$(nix build --no-link --print-out-paths '.#homeConfigurations."uvu1@arch-wsl".activationPackage')
+NVIM_TEST_BIN="$generation/home-path/bin/nvim" \
+  NVIM_TEST_CONFIG="$generation/home-files/.config/nvim" \
+  PATH="$generation/home-path/bin:$PATH" python3 tests/test_nvim_config.py
 stylua --check nix/tools/neovim/runtime
 nix flake check --no-build --all-systems
 ```
 
-テストは隔離した HOME とローカルの固定済みプラグインを使う。SSH 接続、パッケージ導入、
+WSL では上記のように未適用の生成物を検証する。適用済みの場合は `python3 tests/test_nvim_config.py` だけでもよい。
+テストは隔離した HOME・作業ディレクトリとローカルの固定済みプラグインを使う。LuaLS は `.luarc.json` を置いた専用プロジェクトに限定し、タイムアウト時もテストのプロセスグループごと終了できるよう detach しない。
+SSH 接続、パッケージ導入、
 競プロの実テスト・提出、実際の AI CLI との通信はしない。
 lockfile の書込みは隔離環境内に限定する。
 

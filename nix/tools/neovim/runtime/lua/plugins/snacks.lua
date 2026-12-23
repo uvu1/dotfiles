@@ -156,74 +156,9 @@ return {
         desc = "Commit log for line/selection",
       },
 
-      {
-        "<leader>gd",
-        function()
-          require("snacks").picker.lsp_definitions()
-        end,
-        desc = "Go to definitions",
-      },
-      {
-        "<leader>gr",
-        function()
-          require("snacks").picker.lsp_references()
-        end,
-        desc = "Go to references",
-      },
-      {
-        "<leader>gi",
-        function()
-          require("snacks").picker.lsp_implementations()
-        end,
-        desc = "Go to implementations",
-      },
-      {
-        "<leader>gy",
-        function()
-          require("snacks").picker.lsp_type_definitions()
-        end,
-        desc = "Go to type definitions",
-      },
-      {
-        "<leader>grn",
-        function()
-          vim.lsp.buf.rename()
-        end,
-        desc = "Rename symbol",
-      },
-      {
-        "<leader>gci",
-        function()
-          require("snacks").picker.lsp_incoming_calls()
-        end,
-        desc = "Incoming calls",
-      },
-      {
-        "<leader>gco",
-        function()
-          require("snacks").picker.lsp_outgoing_calls()
-        end,
-        desc = "Outgoing calls",
-      },
-
       -- 参照移動は ]r / [r。]] / [[ 等の標準 ftplugin の操作は上書きしない。
       { "]r", jump_reference(1), desc = "Next reference" },
       { "[r", jump_reference(-1), desc = "Prev reference" },
-
-      {
-        "<leader>ss",
-        function()
-          require("snacks").picker.lsp_symbols()
-        end,
-        desc = "File symbols",
-      },
-      {
-        "<leader>sS",
-        function()
-          require("snacks").picker.lsp_workspace_symbols()
-        end,
-        desc = "Workspace symbols",
-      },
 
       {
         "<leader>sf",
@@ -251,48 +186,6 @@ return {
           require("snacks").explorer.reveal()
         end,
         desc = "Reveal current file in explorer",
-      },
-      {
-        "<leader>ff",
-        function()
-          require("snacks").picker.files()
-        end,
-        desc = "Find files",
-      },
-      {
-        "<leader>fg",
-        function()
-          require("snacks").picker.grep()
-        end,
-        desc = "Grep",
-      },
-      {
-        "<leader>fb",
-        function()
-          require("snacks").picker.buffers()
-        end,
-        desc = "Buffers",
-      },
-      {
-        "<leader>fr",
-        function()
-          require("snacks").picker.recent()
-        end,
-        desc = "Recent files",
-      },
-      {
-        "<leader>fd",
-        function()
-          require("snacks").picker.diagnostics()
-        end,
-        desc = "Diagnostics",
-      },
-      {
-        "<leader>fD",
-        function()
-          require("snacks").picker.diagnostics_buffer()
-        end,
-        desc = "Buffer diagnostics",
       },
       {
         "<leader>fc",

@@ -3,12 +3,15 @@
 import json
 import os
 import shutil
+import signal
 import subprocess
 import tempfile
 import unittest
+from contextlib import suppress
 from pathlib import Path
 
-CONFIG = Path(os.environ.get("NVIM_TEST_CONFIG", Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "nvim"))
+CONFIG_HOME = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config"))
+CONFIG = Path(os.environ.get("NVIM_TEST_CONFIG", CONFIG_HOME / "nvim")).absolute()
 NVIM = os.environ.get("NVIM_TEST_BIN") or shutil.which("nvim")
 plugins = os.environ.get("NVIM_TEST_LAZY")
 if NVIM and not plugins:
@@ -17,7 +20,12 @@ if NVIM and not plugins:
          "+lua io.write(vim.env.DOTFILES_NVIM_PLUGINS or '')", "+qa"],
         text=True,
     ).strip()
-LAZY = Path(plugins or Path.home() / ".local/share/nvim/lazy")
+LAZY = Path(plugins or Path.home() / ".local/share/nvim/lazy").absolute()
+# Exercise Nixvim's generated registrations without starting the plugin manager.
+EDITOR_INIT = (
+    'package.loaded["config.lazy"]=true; package.loaded["config.keymaps"]=true; '
+    'dofile(' + json.dumps(str(CONFIG / "init.lua")) + '); '
+)
 
 
 @unittest.skipUnless(NVIM, "Neovim is required")
@@ -26,10 +34,13 @@ class ConfigurationTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory(prefix="nvim-config-")
         self.root = Path(self.tmp.name)
         self.env = dict(os.environ)
-        for key in ("SSH_CONNECTION", "SSH_TTY", "NVIM_APPNAME", "NVIM_REMOTE_DEV", "__MISE_ORIG_PATH", "VIRTUAL_ENV"):
+        for key in ("SSH_CONNECTION", "SSH_TTY", "NVIM_APPNAME", "NVIM_REMOTE_DEV", "__MISE_ORIG_PATH",
+                    "VIRTUAL_ENV", "DOTFILES_NVIM_PROJECT_PLUGINS", "NVIM"):
             self.env.pop(key, None)
         self.env.update(
             HOME=str(self.root),
+            PWD=str(self.root),
+            TMPDIR=str(self.root),
             XDG_CONFIG_HOME=str(self.root / "config"),
             XDG_DATA_HOME=str(self.root / "data"),
             XDG_STATE_HOME=str(self.root / "state"),
@@ -50,16 +61,24 @@ class ConfigurationTests(unittest.TestCase):
             "vim.opt.rtp:prepend(" + json.dumps(str(CONFIG)) + ")\n"
             + "local ok, err = xpcall(function()\n" + script
             + "\nend, debug.traceback)\n"
+            + "for _, c in ipairs(vim.lsp.get_clients()) do c:stop(1000) end\n"
+            + "vim.wait(2000, function() return #vim.lsp.get_clients() == 0 end)\n"
             + "if not ok then io.stderr:write(err); vim.cmd('cquit 1') end\n"
             + "vim.cmd('qa!')\n"
         )
-        result = subprocess.run(
+        with subprocess.Popen(
             [NVIM, "--headless", "-u", "NONE", "-i", "NONE", "-n", "-l", str(path)],
-            env=self.env | (environment or {}),
-            capture_output=True, text=True, timeout=30, check=False,
-        )
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertNotIn("Error", result.stderr)
+            env=self.env | (environment or {}), cwd=self.root, start_new_session=True,
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+        ) as nvim:
+            try:
+                _, stderr = nvim.communicate(timeout=30)
+            finally:
+                # Also reap helpers on a timeout or crash, without touching user sessions.
+                with suppress(ProcessLookupError):
+                    os.killpg(nvim.pid, signal.SIGKILL)
+        self.assertEqual(nvim.returncode, 0, stderr)
+        self.assertNotIn("Error", stderr)
 
     def test_project_plugins_only_load_local_store_outputs(self):
         self.run_lua(r'''
@@ -304,15 +323,25 @@ class ConfigurationTests(unittest.TestCase):
             assert(vim.deep_equal(linter.args, {"--json"}))
         ''')
 
-    def test_missing_compiler_does_not_install_parsers(self):
-        self.run_lua(
-            'local executable = vim.fn.executable; '
-            'vim.fn.executable = function(name) '
-            'if name == "cc" or name == "tree-sitter" then return 0 end '
-            'return executable(name) end; '
-            'package.preload["nvim-treesitter"] = function() error("must not install parsers") end; '
-            'dofile(' + json.dumps(str(CONFIG / "lua/plugins/treesitter.lua")) + ')[1].config()',
-        )
+    def test_treesitter_only_installs_generated_languages_on_equipped_ssh_host(self):
+        self.run_lua(EDITOR_INIT + r'''
+            local setup = require("plugins.treesitter")[1].config
+            local installed
+            package.loaded["nvim-treesitter"] = {install = function(langs) installed = langs end}
+            vim.fn.executable = function() return 1 end
+            vim.env.DOTFILES_NVIM_PARSERS = "/nix/store/parsers"
+            setup()
+            assert(not installed)
+            vim.env.DOTFILES_NVIM_PARSERS = nil
+            for _, missing in ipairs({"cc", "tree-sitter"}) do
+              vim.fn.executable = function(name) return name == missing and 0 or 1 end
+              setup()
+              assert(not installed)
+            end
+            vim.fn.executable = function() return 1 end
+            setup()
+            assert(installed and vim.deep_equal(installed, vim.g.dotfiles_ts_languages))
+        ''', environment={"NVIM_APPNAME": "nvim-remote"})
 
     @unittest.skipUnless((LAZY / "blink.cmp").is_dir(), "installed blink.cmp is required")
     def test_completion_without_cargo_or_native_library(self):
@@ -406,11 +435,10 @@ class ConfigurationTests(unittest.TestCase):
             with self.subTest(appname=appname):
                 expected = "true" if appname == "nvim-remote" else "false"
                 self.run_lua(
-                    'local picked, opened=0,0; '
+                    EDITOR_INIT + 'local picked, opened=0,0; '
                     'package.loaded["lib.explorer"]={ '
                     'choose_directory=function() picked=picked+1 end, '
                     'focus_or_open=function() opened=opened+1 end}; '
-                    'require("config.autocmds"); '
                     'vim.api.nvim_exec_autocmds("VimEnter", {modeline=false}); vim.wait(20); '
                     'assert((picked==1) == ' + expected + '); '
                     'assert(picked+opened==1); '
@@ -428,8 +456,18 @@ class ConfigurationTests(unittest.TestCase):
                 config.symlink_to(CONFIG)
                 data = self.root / "data" / appname
                 data.mkdir(parents=True)
-                (data / "lazy").symlink_to(LAZY)
-                source = self.root / (appname + ".lua")
+                # lazy.nvim only counts real directories as installed on a non-Nix host.
+                for plugin in LAZY.iterdir():
+                    if plugin.is_dir():
+                        dest = data / "lazy" / plugin.name
+                        dest.mkdir(parents=True)
+                        for entry in plugin.iterdir():
+                            (dest / entry.name).symlink_to(entry)
+                # Give LuaLS a real workspace boundary, never /tmp or the caller's repo.
+                project = self.root / appname
+                project.mkdir()
+                (project / ".luarc.json").write_text("{}")
+                source = project / "example.lua"
                 source.write_text("local value = 1\nprint(value)\n")
                 self.run_lua(
                     'vim.go.loadplugins=true; local errors = {}; vim.notify = function(msg, level) '
@@ -440,20 +478,31 @@ class ConfigurationTests(unittest.TestCase):
                     'local executable = vim.fn.executable; vim.fn.executable = function(name) '
                     'if name == "cc" or name == "tree-sitter" then return 0 end return executable(name) end; '
                     'local environment = require("config.environment"); if environment.remote then '
+                    'vim.env.DOTFILES_NVIM_PLUGINS=nil; vim.env.DOTFILES_NVIM_PARSERS=nil; '
                     'environment.tool = function(name) return "/editor/bin/" .. name end end; '
                     'dofile(' + json.dumps(str(CONFIG / "init.lua")) + '); vim.wait(500); '
                     'if vim.fn.executable("lua-language-server") == 1 then '
+                    'vim.lsp.config("lua_ls", {detached=false}); '
                     'vim.cmd.edit(' + json.dumps(str(source)) + '); '
                     'assert(vim.wait(10000, function() '
                     'for _, c in ipairs(vim.lsp.get_clients({bufnr=0})) do '
                     'if c.name == "lua_ls" and c.initialized then return true end end return false end), '
-                    '"lua_ls did not initialize"); vim.wait(300); end; '
+                    '"lua_ls did not initialize"); '
+                    'local client = vim.lsp.get_clients({bufnr=0, name="lua_ls"})[1]; '
+                    'assert(client.root_dir == vim.fs.dirname(vim.api.nvim_buf_get_name(0))); '
+                    'assert(client.config.detached == false); vim.wait(300); end; '
                     'assert(#errors == 0, table.concat(errors, "\\n")); '
                     'assert(vim.lsp.config["*"].capabilities.textDocument.completion.completionItem.snippetSupport); '
                     'assert(vim.fn.exists(":RemoteDevConnect") == 0); '
                     'assert(vim.fn.exists(":RemoteSSHFSConnect") == 0); '
                     'assert(vim.fn.maparg("<Space>mc", "n") == ":connect ssh://"); '
+                    'assert(vim.fn.maparg("<C-h>", "t") == "<Cmd>wincmd h<CR>"); '
+                    'assert(vim.fn.maparg("<Space>ff", "n") ~= ""); '
                     'local plugins=require("lazy.core.config").plugins; '
+                    'assert(plugins["flash.nvim"].opts and vim.fn.maparg("S", "x") ~= ""); '
+                    'assert(plugins["noice.nvim"].opts.cmdline.view == "cmdline_popup"); '
+                    'assert(plugins["mini.splitjoin"].opts.mappings.toggle == ""); '
+                    'assert(vim.g.nvim_surround_no_visual_mappings and vim.fn.maparg("gS", "x") ~= ""); '
                     'for _, name in ipairs({"aerial.nvim","claudecode.nvim","nvim-ufo","toggleterm.nvim","tiny-inline-diagnostic.nvim","promise-async","neotest","nvim-dap","overseer.nvim"}) do '
                     'assert(plugins[name]==nil, name); end; '
                     'assert(vim.diagnostic.config().virtual_text and not vim.diagnostic.config().virtual_lines); '
@@ -461,9 +510,15 @@ class ConfigurationTests(unittest.TestCase):
                     'assert(vim.fn.maparg("<Space>" .. key,"n")==""); end; '
                     'assert(vim.fn.exists(":AITask") == 0); '
                     'assert(vim.fn.maparg("<Space>tt","n")~=""); '
+                    'local toggled=false; Snacks.terminal.toggle=function(cmd, opts) '
+                    'assert(vim.deep_equal(cmd, {"tmux"}) and opts.win.position=="bottom" and opts.win.height==0.2); '
+                    'toggled=true end; vim.api.nvim_feedkeys(" tt", "mx", false); assert(toggled); '
                     'for _, buf in ipairs(vim.api.nvim_list_bufs()) do '
                     'assert(vim.bo[buf].buftype~="terminal", "embedded terminal was created"); end; '
                     'if environment.remote then '
+                    'local lock = vim.fn.stdpath("state") .. "/lazy-lock.json"; '
+                    'assert(vim.deep_equal(vim.fn.readfile(lock), '
+                    'vim.fn.readfile(vim.fn.stdpath("config") .. "/lazy-lock.json"))); '
                     'local start = vim.lsp.rpc.start; local captured; '
                     'vim.lsp.rpc.start=function(argv) captured=argv; return {} end; '
                     'for _, name in ipairs({"cssls", "eslint", "html", "jsonls", "tailwindcss", "ts_ls", "yamlls"}) do '
@@ -555,8 +610,8 @@ assert(runtime.version("python")=="3.14.0")
 
     def test_auto_save_writes_files_and_reports_failure(self):
         self.run_lua(
-            'local root=' + json.dumps(str(self.root)) + r''';
-require("config.autocmds")
+            EDITOR_INIT + 'local root=' + json.dumps(str(self.root)) + r''';
+assert(vim.o.autowriteall)
 vim.cmd.edit(root .. "/saved.txt")
 vim.api.nvim_buf_set_lines(0,0,-1,false,{"saved"})
 vim.api.nvim_exec_autocmds("FocusLost",{modeline=false})
@@ -630,10 +685,7 @@ end), "activated venv was ignored or cached version leaked")
 
     def test_native_folds_use_treesitter_or_indent_without_a_parser(self):
         self.run_lua(
-            'local executable=vim.fn.executable; vim.fn.executable=function(name) '
-            'if name=="cc" or name=="tree-sitter" then return 0 end;return executable(name) end; '
-            'for _,name in ipairs({"lazy","keymaps","autocmds"}) do package.loaded["config."..name]=true end; '
-            'dofile(' + json.dumps(str(CONFIG / "init.lua")) + '); dofile(' + json.dumps(str(CONFIG / "lua/plugins/treesitter.lua")) + r''')[1].config()
+            EDITOR_INIT + r'''
 vim.api.nvim_buf_set_lines(0,0,-1,false,{"local function sample()", "  return true", "end"})
 vim.bo.filetype="lua"
 assert(vim.wo.foldmethod=="expr", "Lua parser folding unavailable")

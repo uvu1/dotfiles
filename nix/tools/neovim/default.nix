@@ -3,7 +3,7 @@ let
   runtime = ./runtime;
   allPins = lib.importJSON ./plugins.json;
   pins = if isPersonal then allPins else removeAttrs allPins [ "cord.nvim" "vim-wakatime" "pi.nvim" ];
-  specs = import ./specs.nix { inherit lib pins; };
+  specs = import ./specs.nix { inherit lib pins; inherit (inputs.nixvim.lib) nixvim; };
   plugin = name: pin:
     let
       repo = lib.splitString "/" pin.repo;
@@ -69,6 +69,7 @@ in
     globals = {
       dotfiles_ts_languages = languages;
       dotfiles_nixvim = true;
+      nvim_surround_no_visual_mappings = true; # Visual S belongs to Flash.
       dotfiles_work_mac = !isPersonal;
       mapleader = " ";
       maplocalleader = " ";
@@ -79,6 +80,7 @@ in
     };
     opts = {
       exrc = true;
+      autowriteall = true;
       number = true;
       relativenumber = true;
       termguicolors = true;
@@ -111,13 +113,33 @@ in
       jumpoptions = "clean,view";
       sessionoptions = "buffers,curdir,folds,help,tabpages,winsize,localoptions";
     };
+    diagnostic.settings = { virtual_text = true; virtual_lines = false; };
+    keymaps = import ./keymaps.nix;
+    autoGroups = {
+      auto-save.clear = true;
+      treesitter-start.clear = true;
+    };
+    autoCmd = [
+      {
+        event = "VimEnter";
+        callback.__raw = ''require("config.autocmds").open_explorer'';
+      }
+      {
+        event = [ "BufLeave" "FocusLost" ];
+        group = "auto-save";
+        callback.__raw = ''require("config.autocmds").save'';
+      }
+      {
+        event = "FileType";
+        group = "treesitter-start";
+        callback.__raw = ''require("config.autocmds").start_treesitter'';
+      }
+    ];
     extraConfigLua = ''
       vim.opt.fillchars:append({ stl = "─", stlnc = "─" })
-      vim.diagnostic.config({ virtual_text = true, virtual_lines = false })
       require("config.runtime-options")
       require("config.lazy")
       require("config.keymaps")
-      require("config.autocmds")
     '';
   };
   xdg.configFile = {
