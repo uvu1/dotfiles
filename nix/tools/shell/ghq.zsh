@@ -1,25 +1,20 @@
 function ghq-fzf() {
-  local src=$(ghq list | fzf --preview "bat --color=always --style=header,grid --line-range :80 $(ghq root)/{}/README.*")
-  if [ -n "$src" ]; then
-    BUFFER="cd $(ghq root)/$src"
+  local root=$(ghq root) src
+  src=$(ghq list | fzf --preview "bat --color=always --style=header,grid --line-range :80 ${(q)root}/{}/README.*")
+  if [[ -n $src ]]; then
+    BUFFER="cd ${(q)root}/${(q)src}"
     zle accept-line
   fi
   zle -R -c
 }
 
 function ghq() {
-  if [[ "$1" == "get" ]]; then
+  if [[ ${1-} == get && ${argv[(Ie)-p]} == 0 ]]; then
     shift
-    for arg in "$@"; do
-      if [[ "$arg" == "-p" ]]; then
-        command ghq get "$@"
-        return $?
-      fi
-    done
     command ghq get -p "$@"
-    return $?
+  else
+    command ghq "$@"
   fi
-    command ghq "$@" 
 }
 
 zle -N ghq-fzf
