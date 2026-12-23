@@ -1,5 +1,0 @@
-base:
-  - ./nixos.yaml
-user:
-  name: user
-  home: /home/user

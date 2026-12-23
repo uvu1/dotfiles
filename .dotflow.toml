@@ -13,11 +13,6 @@ platform = "wsl"
 program = "home-manager"
 args = ["switch", "--flake", "{repo}#uvu1@arch-wsl"]
 
-[[profiles.wsl.rebuild]]
-program = "mise"
-args = ["install"]
-cwd = "{home}"
-
 [profiles.darwin-personal]
 platform = "macos"
 arch = "aarch64"
@@ -25,11 +20,6 @@ arch = "aarch64"
 [[profiles.darwin-personal.rebuild]]
 program = "sudo"
 args = ["darwin-rebuild", "switch", "--flake", "{repo}#uvu1-mac"]
-
-[[profiles.darwin-personal.rebuild]]
-program = "mise"
-args = ["install"]
-cwd = "{home}"
 
 [profiles.darwin-work]
 platform = "macos"
@@ -39,45 +29,9 @@ arch = "aarch64"
 program = "sudo"
 args = ["darwin-rebuild", "switch", "--flake", "{repo}#work-mac"]
 
-[[profiles.darwin-work.rebuild]]
-program = "mise"
-args = ["install"]
-cwd = "{home}"
-
 [profiles.vm]
 platform = "linux"
 
 [[profiles.vm.rebuild]]
 program = "home-manager"
 args = ["switch", "--flake", "{repo}#uvu1@home-dev"]
-
-[[profiles.vm.rebuild]]
-program = "mise"
-args = ["install"]
-cwd = "{home}"
-
-[profiles.lima-personal]
-platform = "linux"
-arch = "aarch64"
-
-[[profiles.lima-personal.rebuild]]
-program = "sudo"
-args = ["nixos-rebuild", "switch", "--flake", "{repo}#lima-personal"]
-
-[[profiles.lima-personal.rebuild]]
-program = "mise"
-args = ["install"]
-cwd = "{home}"
-
-[profiles.lima-work]
-platform = "linux"
-arch = "aarch64"
-
-[[profiles.lima-work.rebuild]]
-program = "sudo"
-args = ["nixos-rebuild", "switch", "--flake", "{repo}#lima-work"]
-
-[[profiles.lima-work.rebuild]]
-program = "mise"
-args = ["install"]
-cwd = "{home}"

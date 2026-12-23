@@ -1,5 +1,0 @@
-base:
-  - ./nixos.yaml
-user:
-  name: uvu1
-  home: /home/uvu1

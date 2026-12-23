@@ -192,23 +192,6 @@
         "type": "github"
       }
     },
-    "nixos-lima": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1791705777,
-        "narHash": "sha256-XJjjleAv5EXffTbbLL9D4KtvTjP7G2fe30G98kbIRK8=",
-        "owner": "nixos-lima",
-        "repo": "nixos-lima",
-        "rev": "e0e086f24b6b8b3d062ca3a1dce1655eb681c237",
-        "type": "github"
-      },
-      "original": {
-        "owner": "nixos-lima",
-        "repo": "nixos-lima",
-        "rev": "e0e086f24b6b8b3d062ca3a1dce1655eb681c237",
-        "type": "github"
-      }
-    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1779911860,
@@ -312,6 +295,30 @@
         "type": "github"
       }
     },
+    "pi": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs-unstable"
+        ],
+        "nixpkgs-darwin-x64": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797890021,
+        "narHash": "sha256-mpYCgSricM4sIPjjlb88CszuQAwZXpFoWERLAKnA3MI=",
+        "owner": "earendil-works",
+        "repo": "pi",
+        "rev": "968e93846beaa5c881d32ed95dd8b7be072e323f",
+        "type": "github"
+      },
+      "original": {
+        "owner": "earendil-works",
+        "ref": "stable",
+        "repo": "pi",
+        "type": "github"
+      }
+    },
     "root": {
       "inputs": {
         "dotflow-src": "dotflow-src",
@@ -320,11 +327,11 @@
         "neovim-nightly-overlay": "neovim-nightly-overlay",
         "nix-darwin": "nix-darwin",
         "nix-homebrew": "nix-homebrew",
-        "nixos-lima": "nixos-lima",
         "nixpkgs": "nixpkgs_3",
         "nixpkgs-unstable": "nixpkgs-unstable",
         "nixpkgs-vibe": "nixpkgs-vibe",
-        "nixvim": "nixvim"
+        "nixvim": "nixvim",
+        "pi": "pi"
       }
     },
     "rust-overlay": {

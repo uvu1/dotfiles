@@ -1,9 +1,5 @@
+# dotflow status などが使う mise dotfiles 用。ツールはここに宣言しない。
 min_version = "2026.6.14"
 
 [settings]
 experimental = true
-
-# repo 内で dotflow を実行するための最小 toolset。
-# グローバル toolset は nix/tools/mise/default.nix が正本。
-[tools]
-"github:uvu1/dotflow" = "0.3.0"

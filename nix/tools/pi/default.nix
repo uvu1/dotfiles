@@ -1,8 +1,10 @@
-{ config, inputs, lib, pkgs, wsl, ... }:
+{ config, inputs, lib, pkgs, ... }:
 let
   packages = import ./packages.nix { inherit pkgs; };
   manifest = lib.importJSON ./package.json;
-  vibe = inputs.nixpkgs-vibe.legacyPackages.${pkgs.stdenv.hostPlatform.system}.mistral-vibe;
+  system = pkgs.stdenv.hostPlatform.system;
+  pi = inputs.pi.packages.${system}.default;
+  vibe = inputs.nixpkgs-vibe.legacyPackages.${system}.mistral-vibe;
   defaults = {
     defaultProvider = "openai-codex";
     defaultModel = "gpt-6.3-astra";
@@ -11,7 +13,7 @@ let
     packages = map (name: "./nix-packages/${name}") (builtins.attrNames manifest.dependencies);
   };
 in {
-  home.packages = [ vibe ];
+  home.packages = [ pi vibe ];
   home.file = {
     ".pi/agent/nix-packages".source = "${packages}/node_modules";
     ".pi/agent/nix-defaults.json".text = builtins.toJSON defaults;
@@ -19,10 +21,6 @@ in {
     ".pi/agent/extensions/pi-starship".source = ./extensions/pi-starship;
     ".pi/agent/extensions/provider-prompt.ts".source = ./extensions/provider-prompt.ts;
     ".pi/agent/extensions/herdr-agent-state.ts".source = ./extensions/herdr-agent-state.ts;
-    # WezTerm sends ESC CR for Shift+Enter, which Pi reads as Alt+Enter in legacy mode.
-    ".pi/agent/keybindings.json" = lib.mkIf wsl {
-      text = builtins.toJSON { "tui.input.newLine" = [ "shift+enter" "ctrl+j" "alt+enter" ]; };
-    };
   };
 
   # Pi writes changelog markers and interactive preferences to settings.json.

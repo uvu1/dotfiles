@@ -1,9 +1,9 @@
-{ inputs, lib, pkgs, unstable, workMac, ... }:
+{ inputs, isPersonal, lib, pkgs, unstable, ... }:
 let
   runtime = ./runtime;
-  pins = lib.filterAttrs (name: _: !workMac || !(builtins.elem name [ "cord.nvim" "vim-wakatime" "pi.nvim" ]))
-    (lib.importJSON ./plugins.json);
-  specs = import ./specs.nix { inherit lib pins workMac; };
+  allPins = lib.importJSON ./plugins.json;
+  pins = if isPersonal then allPins else removeAttrs allPins [ "cord.nvim" "vim-wakatime" "pi.nvim" ];
+  specs = import ./specs.nix { inherit lib pins; };
   plugin = name: pin:
     let
       repo = lib.splitString "/" pin.repo;
@@ -69,7 +69,7 @@ in
     globals = {
       dotfiles_ts_languages = languages;
       dotfiles_nixvim = true;
-      dotfiles_work_mac = workMac;
+      dotfiles_work_mac = !isPersonal;
       mapleader = " ";
       maplocalleader = " ";
       loaded_python3_provider = 0;

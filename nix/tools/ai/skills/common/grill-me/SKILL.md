@@ -9,13 +9,13 @@ Interview the user relentlessly until you reach a shared understanding. Map this
 
 Work the tree in **rounds**. The **frontier** is every decision whose prerequisites are already settled: the questions you can ask _now_ without guessing at answers you haven't heard yet. Ask the whole frontier in one round, giving your recommended answer for each question. Then wait for the user's answers before the next round.
 
-Ask with the host's structured question tool when one is available: `AskUserQuestion` in Claude Code, `request_user_input` in Codex.
+Ask with the host's structured question tool when one is available: `ask_user` in Pi, `AskUserQuestion` in Claude Code.
 
 - Give each question 2-3 mutually exclusive options. Put your recommended answer first and append "(Recommended)" to its label. Leave out an "Other" option; the tool adds one for free-form answers.
-- When the frontier exceeds one call's question limit (4 in Claude Code, 3 in Codex), split it across consecutive calls within the same round.
+- When the frontier exceeds one call's question limit (4 in Pi and Claude Code), split it across consecutive calls within the same round.
 - Put the context needed to decide into the question itself; earlier output may be hidden while the dialog is open.
 
-When no such tool is available, or the call fails (for example, Codex reports `request_user_input is unavailable in <mode> mode`), ask in text instead. Number each question and format the round like so:
+When no such tool is available or the call fails, ask in text instead. Number each question and format the round like so:
 
 ```
 ❓ **Q1** - **<question title>**: <question body, might be multiple paragraphs, including multiple choices>

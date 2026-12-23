@@ -1,28 +1,14 @@
-{ inputs, lib, pkgs, unstable, workMac, wsl, ... }:
+# Select modules before Home Manager evaluates their options.
+{ isPersonal, wsl ? false }:
+{ inputs, lib, pkgs, unstable, ... }:
 let
-  # npm の公式配布物は依存を同梱している。実行する Node も固定する。
-  ccstatusline = pkgs.stdenvNoCC.mkDerivation rec {
-    pname = "ccstatusline";
-    version = "2.2.34";
-    src = pkgs.fetchurl {
-      url = "https://registry.npmjs.org/ccstatusline/-/ccstatusline-${version}.tgz";
-      hash = "sha512-RREgeGegR19S4e8ukMzPf0E/2TZDuWTBT6iCT483TPP/7X6uqeGH16AUJEcaUsWDd9+3besf1B7ZCLyLJG81fw==";
-    };
-    nativeBuildInputs = [ pkgs.makeWrapper ];
-    installPhase = ''
-      mkdir -p "$out/lib/ccstatusline" "$out/bin"
-      cp -r dist package.json "$out/lib/ccstatusline/"
-      makeWrapper ${unstable.nodejs_24}/bin/node "$out/bin/ccstatusline" \
-        --add-flags "$out/lib/ccstatusline/dist/ccstatusline.js"
-    '';
-  };
-
   # 共通の日常 CLI。
   # yq は yq-go（pkgs.yq は別物の Python 実装）、delta は git-delta ではなく delta、
   # ykman は yubikey-manager。
-  cliTools = lib.optional (!workMac) ccstatusline ++ [
+  cliTools = [
     unstable.bat
     unstable.delta
+    (pkgs.callPackage ../tools/dotflow/package.nix { src = inputs.dotflow-src; })
     unstable.eza
     unstable.fd
     unstable.fzf
@@ -40,12 +26,28 @@ let
   ];
 in
 {
-  imports = [ ./development.nix ../tools/containers ../tools/shell ../tools/tmux ../tools/herdr ../tools/git ../tools/neovim ]
-    ++ lib.optionals (!workMac) [ ../tools/ai ../tools/pi ];
-  _module.args.unstable = import inputs.nixpkgs-unstable {
-    system = pkgs.stdenv.hostPlatform.system;
-    config.allowUnfreePredicate = p: lib.getName p == "1password-cli";
+  imports = [
+    ./development.nix
+    ../tools/containers
+    ../tools/shell
+    ../tools/tmux
+    ../tools/herdr
+    ../tools/git
+    ../tools/neovim
+  ] ++ lib.optionals isPersonal [
+    ../tools/ai
+    ../tools/pi
+    ../tools/wakatime
+  ];
+
+  _module.args = {
+    inherit isPersonal wsl;
+    unstable = import inputs.nixpkgs-unstable {
+      system = pkgs.stdenv.hostPlatform.system;
+      config.allowUnfreePredicate = p: isPersonal && lib.elem (lib.getName p) [ "1password-cli" "claude-code" ];
+    };
   };
+
   home.stateVersion = "26.05";
 
   home.packages = [
@@ -53,7 +55,10 @@ in
     unstable.mise
     pkgs.sheldon
     pkgs.zsh
-  ] ++ cliTools ++ lib.optional (!wsl) unstable.yubikey-manager ++ lib.optionals pkgs.stdenv.isLinux [
+  ]
+  ++ cliTools
+  ++ lib.optional (!wsl) unstable.yubikey-manager
+  ++ lib.optionals pkgs.stdenv.isLinux [
     pkgs.gcc
     pkgs.wl-clipboard
   ];

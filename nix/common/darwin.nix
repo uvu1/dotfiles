@@ -1,4 +1,4 @@
-{ username, profile, homeModules ? [] }:
+{ username, isPersonal, homeModules ? [ ] }:
 { inputs, pkgs, ... }:
 {
   nixpkgs.hostPlatform = "aarch64-darwin";
@@ -43,10 +43,8 @@
 
   homebrew = {
     enable = true;
-    taps = [ "megamansec/tap" ];
     casks = [
       "karabiner-elements"
-      "megamansec/tap/magic-switch"
       "wezterm@nightly"
       "zen@twilight"
     ];
@@ -62,12 +60,17 @@
   ];
 
   home-manager = {
-    extraSpecialArgs = { inherit inputs; wsl = false; workMac = profile == "macos-work"; };
+    extraSpecialArgs = { inherit inputs; };
     useGlobalPkgs = true;
     useUserPackages = true;
     users.${username} = {
-      imports = [ ./home.nix ../tools/wezterm/default.nix ../tools/karabiner/default.nix ] ++ homeModules;
-      home.file.".config/dotfiles/mac-profile".text = profile + "\n";
+      imports = [
+        (import ./home.nix { inherit isPersonal; })
+        ../tools/wezterm
+        ../tools/karabiner
+      ] ++ homeModules;
+      # Keep the profile marker read by existing Neovim configurations.
+      home.file.".config/dotfiles/mac-profile".text = if isPersonal then "macos\n" else "macos-work\n";
       home.username = username;
       home.homeDirectory = "/Users/${username}";
     };

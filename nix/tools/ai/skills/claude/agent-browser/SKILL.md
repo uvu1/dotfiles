@@ -7,7 +7,7 @@ description: Drive a real Chrome with the agent-browser CLI to check the user's 
 
 Fast browser automation CLI for AI agents. Chrome/Chromium via CDP with accessibility-tree snapshots and compact `@eN` element refs.
 
-Install: managed by mise as `"aqua:vercel-labs/agent-browser"` in `nix/tools/mise/default.nix`. Do not use `npm i -g` or `brew`. If the CLI is missing, run `mise install` from `$HOME`; if Chrome is missing, run `agent-browser install`.
+Install: Home Manager provides `agent-browser` via `nix/tools/ai/default.nix`. Do not install a second CLI via mise, npm or Homebrew. Chrome is separate; if missing, ask before running `agent-browser install`.
 
 ## Start here
 

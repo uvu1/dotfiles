@@ -1,15 +1,6 @@
-{ config, lib, pkgs, unstable, wsl, devOp, ... }:
+{ config, lib, pkgs, unstable, ... }:
 let
-  # Codex の WakaTime プラグインは PATH を見ず ~/.wakatime の固定名を使い、
-  # --version が GitHub の最新版と違うと上書きダウンロードする。<local-build> を
-  # 返すと更新確認を省くので、flake.lock で固定した版をそのまま使わせる。
-  wakatimeCliLink = pkgs.writeShellScript "wakatime-cli" ''
-    if [ "$#" -eq 1 ] && [ "$1" = --version ]; then
-      echo '<local-build>'
-      exit 0
-    fi
-    exec ${unstable.wakatime-cli}/bin/wakatime-cli "$@"
-  '';
+  op = config.dotfiles.onePassword;
   # Pi には計測部分のみを配布し、CLI の自動取得処理を Nix の固定パスに置き換える。
   piWakatime = pkgs.runCommand "pi-wakatime-1.1.3" {
     src = pkgs.fetchurl {
@@ -48,19 +39,20 @@ let
     find "$lock" -maxdepth 0 -mmin +1 -exec rmdir {} + 2>/dev/null
     mkdir "$lock" 2>/dev/null || exit 1
     nohup sh -c '
-      "$1" read ${lib.optionalString (devOp == null) "--account PQALIUYA7BCFTBUHNZG2INYVYM"} op://dev-apikeys/Wakatime/credential >"$2.tmp" &&
+      "$1" read ${lib.optionalString (!op.serviceAccount.enable) "--account PQALIUYA7BCFTBUHNZG2INYVYM"} op://dev-apikeys/Wakatime/credential >"$2.tmp" &&
         mv "$2.tmp" "$2"
       rm -f "$2.tmp"
       rmdir "$3"
-    ' sh ${if devOp != null then devOp else if wsl then "${config.home.homeDirectory}/.local/bin/op.exe" else "${unstable._1password-cli}/bin/op"} "$cache" "$lock" >/dev/null 2>&1 &
+    ' sh ${op.command} "$cache" "$lock" >/dev/null 2>&1 &
     exit 1
   '';
 in
 {
-  home.packages = [ unstable.wakatime-cli ] ++ lib.optional (!wsl) unstable._1password-cli;
+  imports = [ ../onepassword ];
+
+  home.packages = [ unstable.wakatime-cli ];
   home.file = {
     ".pi/agent/extensions/pi-wakatime".source = piWakatime;
-    ".wakatime/wakatime-cli-${pkgs.stdenv.hostPlatform.go.GOOS}-${pkgs.stdenv.hostPlatform.go.GOARCH}".source = wakatimeCliLink;
     ".wakatime.cfg".text = ''
       [settings]
       api_key_vault_cmd = ${wakatimeApiKey}

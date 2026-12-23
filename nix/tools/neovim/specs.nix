@@ -1,13 +1,14 @@
-{ lib, pins, workMac }:
+{ lib, pins }:
 let
   # Lua modules below implement callbacks, project discovery and custom UI.
   modules = [
     "blink" "colorscheme" "conform" "diffview" "flash" "gitsigns" "leetcode"
     "lsp" "lualine" "mini" "noice" "nvim-lint" "snacks" "surround" "task-review"
     "treesitter" "treesitter-textobjects" "whichkey"
-  ] ++ lib.optional (!workMac) "cord";
-  settings = lib.optionalAttrs (!workMac) {
+  ] ++ lib.optional (pins ? "cord.nvim") "cord";
+  settings = lib.optionalAttrs (pins ? "vim-wakatime") {
     "vim-wakatime".lazy = false;
+  } // lib.optionalAttrs (pins ? "pi.nvim") {
     "pi.nvim" = {
       cmd = [ "PiAsk" "PiAskSelection" "PiCancel" "PiToggleSession" "PiLog" ];
       opts = { thinking = "low"; context.diagnostics.enabled = true; };
