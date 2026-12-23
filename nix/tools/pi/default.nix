@@ -12,11 +12,16 @@ let
     packages = map (name: "./nix-packages/${name}") (builtins.attrNames manifest.dependencies);
   };
 in {
-  home.packages = [ pi unstable.mistral-vibe ];
+  home.packages = [ pi unstable.mistral-vibe (pkgs.writeShellApplication {
+    name = "pi-handoff";
+    runtimeInputs = [ pi unstable.fzf pkgs.python3 ];
+    text = ''exec python3 ${./handoff.py} "$@"'';
+  }) ];
   home.file = {
     ".pi/agent/nix-packages".source = "${packages}/node_modules";
     ".pi/agent/nix-defaults.json".text = builtins.toJSON defaults;
     ".pi/agent/extensions/clear.ts".source = ./extensions/clear.ts;
+    ".pi/agent/extensions/handoff.ts".source = ./extensions/handoff.ts;
     ".pi/agent/extensions/pi-starship".source = ./extensions/pi-starship;
     ".pi/agent/extensions/provider-prompt.ts".source = ./extensions/provider-prompt.ts;
     ".pi/agent/extensions/herdr-agent-state.ts".source = ./extensions/herdr-agent-state.ts;
