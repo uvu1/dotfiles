@@ -1,6 +1,6 @@
 # 構成とツールの管理
 
-macOS、Arch WSL、NixOS ホスト `home-dev` の開発環境を Nix、Home Manager、nix-darwin で管理します。
+macOS、Arch WSL、NixOS ホスト `fy-dev`（flake 名 `home-dev`） の開発環境を Nix、Home Manager、nix-darwin で管理します。
 設定の正本はこのリポジトリの `master` です。ネイティブ Arch は管理しません。
 WSL から Windows に WezTerm の設定・背景画像と Discord 中継用の npiperelay を配布します。
 
@@ -49,7 +49,7 @@ mise はプロジェクト単位のバージョン切り替えだけを担当し
 
 agent-browser は Rust のビルドを避けるため、[公式リリース](https://github.com/vercel-labs/agent-browser/releases) のバイナリを Nix で配布します。`make upgrade ai` は `nix/tools/ai/agent-browser.nix` のバージョン、両 OS のバイナリと同じタグのスキル用ソースのハッシュを更新します。
 
-Herdr は全環境で公式 Flake の正式タグを固定し、Home Manager から配布します。`make upgrade herdr` で正式タグとロックを更新し、両パッチの適用可否を確認します。`uvu1@home-dev` では入力端末に SSH Agent を切り替え、個人 Mac・WSL では Herdr から `dev` への接続中に VM のユーザー所有 TCP ポート（1024 以上）を手元の `127.0.0.1` の同じ番号へ転送します。移行と検証は [Herdr の運用メモ](agents/herdr.md) を参照してください。
+Herdr は全環境で公式 Flake の正式タグを固定し、Home Manager から配布します。`make upgrade herdr` で正式タグとロックを更新し、両パッチの適用可否を確認します。`uvu1@fy-dev` では入力端末に SSH Agent を切り替え、個人 Mac・WSL では Herdr から `dev` への接続中に VM のユーザー所有 TCP ポート（1024 以上）を手元の `127.0.0.1` の同じ番号へ転送します。移行と検証は [Herdr の運用メモ](agents/herdr.md) を参照してください。
 
 sheldonはmiseを `mise activate zsh`（PATH activation）で有効化します。`--shims` は
 版が未解決のときPATHの後方へフォールスルーせず `No version is set for shim: <tool>`

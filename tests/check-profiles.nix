@@ -19,6 +19,7 @@ let
     in lib.assertMsg (actual == builtins.sort builtins.lessThan expected)
       "${feature}: expected ${builtins.toJSON expected}, got ${builtins.toJSON actual}";
 in
+assert host.networking.hostName == "fy-dev";
 assert host.fileSystems."/".device == "/dev/disk/by-partlabel/disk-main-root";
 assert host.boot.loader.grub.devices == [ "/dev/sda" ];
 assert host.services.openssh.enable && !host.services.openssh.settings.PasswordAuthentication;

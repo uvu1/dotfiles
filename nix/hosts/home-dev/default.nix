@@ -18,7 +18,7 @@
     };
   };
   boot.loader.grub.enable = true;
-  networking.hostName = "home-dev";
+  networking.hostName = "fy-dev";
   networking.dhcpcd.extraConfig = "clientid";
   services.qemuGuest.enable = true;
   time.timeZone = "Asia/Tokyo";

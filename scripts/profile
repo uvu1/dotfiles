@@ -8,7 +8,7 @@ case "$(uname -sm):$(id -un)" in
   'Linux x86_64:uvu1')
     case "$(uname -r):$(uname -n)" in
       *[Mm]icrosoft*:*) profile=arch-wsl ;;
-      *:home-dev) profile=home-dev ;;
+      *:fy-dev|*:home-dev) profile=home-dev ;; # Accept the old hostname until the first switch.
       *) echo 'Unsupported Linux host' >&2; exit 1 ;;
     esac ;;
   *) echo 'Unsupported OS, architecture or account' >&2; exit 1 ;;

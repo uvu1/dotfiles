@@ -49,8 +49,9 @@ class Commands(unittest.TestCase):
             self.assertEqual(self.invoke('apply', ACCOUNT=user, OS='Darwin arm64'),
                              ['sudo darwin-rebuild switch --flake .#' + target])
         self.assertEqual(self.invoke('apply'), ['home-manager switch --flake .#uvu1@arch-wsl'])
-        self.assertEqual(self.invoke('apply', KERNEL='linux', HOST='home-dev'),
-                         ['sudo nixos-rebuild switch --flake .#home-dev'])
+        for host in ('home-dev', 'fy-dev'):
+            self.assertEqual(self.invoke('apply', KERNEL='linux', HOST=host),
+                             ['sudo nixos-rebuild switch --flake .#home-dev'])
         self.assertEqual(self.invoke('apply', False, KERNEL='linux', HOST='home-dev', KEY_RC='1'), [])
         self.assertEqual(self.invoke('apply', False, KERNEL='linux', HOST='other'), [])
         self.assertEqual(self.invoke('apply', False, ACCOUNT='root'), [])
