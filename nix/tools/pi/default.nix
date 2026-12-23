@@ -1,10 +1,9 @@
-{ config, inputs, lib, pkgs, ... }:
+{ config, inputs, lib, pkgs, unstable, ... }:
 let
   packages = import ./packages.nix { inherit pkgs; };
   manifest = lib.importJSON ./package.json;
   system = pkgs.stdenv.hostPlatform.system;
   pi = inputs.pi.packages.${system}.default;
-  vibe = inputs.nixpkgs-vibe.legacyPackages.${system}.mistral-vibe;
   defaults = {
     defaultProvider = "openai-codex";
     defaultModel = "gpt-6.3-astra";
@@ -13,7 +12,7 @@ let
     packages = map (name: "./nix-packages/${name}") (builtins.attrNames manifest.dependencies);
   };
 in {
-  home.packages = [ pi vibe ];
+  home.packages = [ pi unstable.mistral-vibe ];
   home.file = {
     ".pi/agent/nix-packages".source = "${packages}/node_modules";
     ".pi/agent/nix-defaults.json".text = builtins.toJSON defaults;

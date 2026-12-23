@@ -29,6 +29,8 @@ assert lib.all (host: let activation = host.config.homebrew.onActivation;
   (builtins.attrValues flake.darwinConfigurations);
 assert lib.all (name: check name personal (c: lib.any (p: lib.getName p == name) c.home.packages))
   [ "pi" "claude-code" "agent-browser" ];
+assert check "Vibe account catalog" personal (c: lib.any
+  (p: lib.getName p == "mistral-vibe" && lib.versionAtLeast p.version "3.2.2") c.home.packages);
 assert check "Claude Code" personal (c: c.home.file ? ".claude/settings.json");
 assert check "Shared skills" personal (c: c.home.file ? ".agents/skills/herdr");
 assert check "Pi" personal (c: c.home.activation ? piSettings);

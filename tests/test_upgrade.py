@@ -98,7 +98,6 @@ class UpgradeTest(unittest.TestCase):
                 (
                     "nixpkgs",
                     "nixpkgs-unstable",
-                    "nixpkgs-vibe",
                     "nixvim",
                     "home-manager",
                     "nix-darwin",

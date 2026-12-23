@@ -18,7 +18,6 @@ TOOLS = Path("nix/tools")
 BASE_INPUTS = (
     "nixpkgs",
     "nixpkgs-unstable",
-    "nixpkgs-vibe",
     "nixvim",
     "home-manager",
     "nix-darwin",
