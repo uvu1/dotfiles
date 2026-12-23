@@ -15,6 +15,7 @@
     defaults = {
       finder.AppleShowAllFiles = true;
       CustomUserPreferences.NSGlobalDomain."com.apple.mouse.scaling" = 1.0;
+      CustomUserPreferences.NSGlobalDomain."com.apple.scrollwheel.scaling" = 0.75;
 
       # 漢字が PingFang SC(簡体字) で描画されるのを防ぐ。CoreText のフォント
       # フォールバックは優先言語リスト全体を見るため、ja を2番目に置けば
