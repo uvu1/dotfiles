@@ -11,9 +11,8 @@ WSL から Windows に WezTerm の設定・背景画像と Discord 中継用の 
 - `nix/common/`: 共通の Home Manager・開発ツール・macOS 設定
 - `nix/tools/<tool>/`: ツールの Nix 定義、Lua・シェル実装、素材
 - `nix/lib/`: 複数の環境で使うファイル配置処理
-- `.dotflow.toml`: 各環境の更新・適用コマンド
-- `mise/mise.toml`: `dotflow status` などが使う `mise dotfiles` 用の設定
-- `bootstrap/`: Mac の dotflow 初回登録と WSL の初期設定
+- `Makefile` と `scripts/`: 適用、Git の更新、依存の更新と検証
+- `bootstrap/wsl/`: WSL の初期設定
 - `tests/`: 生成した設定とツールの動作検証
 - `docs/`: 運用手順とコンポーネントの注意点
 
@@ -142,7 +141,7 @@ VM では `~/.config/op/dev-apikeys.token` にトークンのみを保存（所�
 tokenは`TAKUMI_GUARD_TOKEN`、無ければ1Password CLIの`op read`で
 `op://dev-apikeys/Takumi Guard/credential`から取得します。WSLでは`op` aliasと同じく
 Windows側のCLIを使います。どちらからも取得できない場合は、未設定の対象だけ匿名
-（token無し）で有効化して終了します。1Password未sign inの端末で`dotflow update`を
+（token無し）で有効化して終了します。1Password未sign inの端末で`make update`を
 止めず、blockだけは必ず効く状態にするためです。既にtoken付きで設定済みの対象は、
 その回では変更しません。
 
@@ -186,9 +185,20 @@ cd $(mktemp -d) && go mod init verify-takumi-guard && go get github.com/flatt-se
 cd $(mktemp -d) && printf 'source "https://rubygems.org"\ngem "hola-takumi", "0.1.0"\n' > Gemfile && bundle install
 ```
 
-## dotflow
+## 適用と更新
 
-[dotflow](https://github.com/uvu1/dotflow) は全4環境で Home Manager が配布します。`flake.nix` の `dotflow-src` で正式タグを選び、`flake.lock` でソースを固定します。[パッケージ定義](nix/tools/dotflow/package.nix) はその `Cargo.toml` と `Cargo.lock` を使ってビルドとテストを行います。更新時はタグを変更して `nix flake lock` を実行します。`.dotflow.toml` の `minimum_dotflow_version` は設定の読み込みに必要な最低バージョンです。
+```sh
+cd ~/dotfiles
+make apply           # 手元の変更を適用（未コミット可）
+make update          # master・origin・未追跡を含む作業ツリーを確認し、ff-only で取得して適用
+make upgrade         # 更新せず対象一覧を表示
+make upgrade all     # 全グループ（Linux は brew をスキップ）
+make upgrade nix pi  # 指定グループだけ更新
+make check           # 全環境の評価
+make test            # コマンドと現環境のユーザー設定を隔離テスト
+```
+
+[依存の更新手順](docs/upgrades.md)を参照。Nix の更新は差分を確認して `make apply` するまで未適用です。例外は macOS の `make upgrade brew` / `all` で、Homebrew はその場で既存パッケージを更新します。初回のみ下記 OS 別の switch を使います。既存端末で Make がまだない場合は `nix shell nixpkgs#gnumake -c make apply` も利用できます。
 
 | 環境名 | 適用する flake |
 |---|---|
@@ -197,19 +207,13 @@ cd $(mktemp -d) && printf 'source "https://rubygems.org"\ngem "hola-takumi", "0.
 | `wsl` | `uvu1@arch-wsl` |
 | `vm` | `uvu1@home-dev` |
 
-`dotflow rebuild` は手元の作業ツリーを適用します。新規ファイルを Git flake に含めるには `git add -N <path>` などで登録します。`dotflow update` は branch・origin・作業ツリーを確認し、`origin/master` へ fast-forward してから同じ処理を実行します。どちらも Nix の switch のみを実行し、プロジェクトの mise ツールは変更しません。適用予定は `--dry-run` で確認できます。
+`scripts/profile check` は適用せずに選択先を表示します。Mac はアカウント、Linux は WSL のカーネル名または `home-dev` のホスト名で判定します。新規ファイルを Git flake に含めるには `git add -N <path>` などで登録します。
 
-どちらのコマンドでも、Home Manager が設定を配置した後、起動中の herdr と tmux に設定を再読み込みさせます。再読み込みに失敗した場合は警告を出して処理を続けます。`--dry-run` では再読み込みしません。
-
-### 初回登録
-
-初回は下記の OS 別手順で直接 Nix の `switch` を実行し、必要ならシェルを開き直します。事前に dotflow を入れる必要はありません。`dotflow init` はリポジトリと環境名を登録するだけです。Mac では `bootstrap/mac` がこの登録と確認を行います。以降は任意のディレクトリから `dotflow rebuild` と `dotflow update` を使えます。
-
-`dotflow status` などの `mise dotfiles` 連携を使う場合は、`mise/mise.toml` を確認してリポジトリのルートで `mise -C mise trust mise.toml` を実行します。通常の `init`・`doctor`・`rebuild`・`update` にはこの信頼登録は不要です。
+適用時は Home Manager が起動中の Herdr と tmux に設定を再読み込みさせます。tmux は Neovim の Snacks Terminal（`<leader>tt`）内のセッション管理に使います。
 
 ### mise 版からの移行
 
-すでに登録済みの端末では、従来の `dotflow rebuild` で新しい世代を適用できます。再登録は不要です。切り替え後に新しいログインシェルで `command -v dotflow` と `dotflow doctor` を確認し、Nix 版が使える状態になってから旧 mise 版を外します。古い shim を残さないよう、mise が生成した shim ディレクトリを退避して再生成します。
+適用後のログインシェルで `command -v make` と個人環境の AI CLI を確認してから、不要な旧 mise 版だけを外します。古い shim は退避して再生成します。
 
 ```sh
 mise uninstall github:uvu1/dotflow@0.3.0
@@ -242,7 +246,7 @@ backup=$(mktemp -d) && mv ~/.local/share/mise/shims "$backup/shims" && mise resh
 
 ```sh
 sudo nix --extra-experimental-features 'nix-command flakes' run nix-darwin/nix-darwin-26.05#darwin-rebuild -- switch --flake .#work-mac
-./bootstrap/mac work
+scripts/profile check
 ```
 
 ### 個人 Mac
@@ -252,13 +256,13 @@ Nix を導入し、Command Line Tools の Git、または Nix の Git でこの
 
 ```sh
 sudo nix --extra-experimental-features 'nix-command flakes' run nix-darwin/nix-darwin-26.05#darwin-rebuild -- switch --flake .#uvu1-mac
-./bootstrap/mac personal
+scripts/profile check
 ```
 
 この適用では `nix-homebrew` が Apple Silicon 用 Homebrew を `/opt/homebrew` に導入し、
 1Password、Adobe Creative Cloud、Discord Canary、Hidden Bar、Karabiner、Office、Obsidian、
 Raycast、Scroll Reverser、Slack、Spark、Spotify、WezTerm Nightly、Zen Twilight、Zoom を
-Homebrew Cask で導入・更新します。宣言から外したアプリや宣言にない package は削除しません。
+Homebrew Cask で未導入分だけ導入します。宣言から外したアプリや宣言にない package は削除しません。
 アプリの認証・ライセンス登録と macOS の権限許可は、初回起動後に行います。
 
 ## WSL Arch
@@ -341,9 +345,7 @@ grep -qxF /home/uvu1/.nix-profile/bin/zsh /etc/shells || \
   echo /home/uvu1/.nix-profile/bin/zsh | sudo tee -a /etc/shells
 chsh -s /home/uvu1/.nix-profile/bin/zsh uvu1
 getent passwd uvu1
-dotflow init "$PWD" --env wsl
-dotflow doctor
-dotflow rebuild --dry-run
+scripts/profile check
 ```
 
 `mise --version` は `2026.6.14` 以上を返す必要があります。通常の nixpkgs 26.05 に
@@ -360,10 +362,10 @@ YubiKey は Windows 側で管理します。以前に `wsl-ykman-setup` を実�
 
 ### WSL の更新
 
-初回切り替え後は、どのディレクトリからでも次の一コマンドで更新できます。
+初回切り替え後はリポジトリのルートで更新します。
 
 ```sh
-dotflow update
+make update
 ```
 
 WSL profile は Home Manager を適用し、Windows の WezTerm、AI 設定、Takumi Guard も更新します。
@@ -376,12 +378,10 @@ Nix と Home Manager が導入済みの状態で、リポジトリルートか�
 ```sh
 NIX_CONFIG='extra-experimental-features = nix-command flakes' \
   home-manager switch --flake '.#uvu1@home-dev'
-dotflow init "$PWD" --env vm
-dotflow doctor
-dotflow rebuild --dry-run
+scripts/profile check
 ```
 
-以降は `dotflow rebuild` または `dotflow update` を使用します。適用した世代は `home-manager generations` で確認できます。
+以降は `make apply` または `make update` を使用します。適用した世代は `home-manager generations` で確認できます。
 
 ## Neovim から SSH 先を編集
 
@@ -408,8 +408,7 @@ Windows 側に以前の `%USERPROFILE%/.wezterm.lua` がある場合は、移行
 nix flake check --no-build --all-systems
 nix eval --impure --file tests/check-profiles.nix  # 4環境の配布先を検証
 nix build --no-link --dry-run '.#darwinConfigurations."uvu1-mac".config.home-manager.users.uvu1.home.path'
-export MISE_EXPERIMENTAL=1
-dotflow doctor
+scripts/profile check
 generation=$(nix build --no-link --print-out-paths '.#homeConfigurations."uvu1@arch-wsl".activationPackage')
 tests/check-ai-config.sh "$generation/home-files"
 NVIM_TEST_BIN="$generation/home-path/bin/nvim" NVIM_TEST_CONFIG="$generation/home-files/.config/nvim" python3 tests/test_nvim_config.py

@@ -35,11 +35,6 @@
     };
 
     nix-homebrew.url = "github:zhaofengli/nix-homebrew";
-
-    dotflow-src = {
-      url = "github:uvu1/dotflow/v0.3.0";
-      flake = false;
-    };
   };
 
   outputs =

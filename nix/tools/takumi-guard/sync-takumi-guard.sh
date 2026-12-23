@@ -4,11 +4,11 @@
 #
 # 生成物 (~/.npmrc, ~/.bundle/config, ~/.netrc, pip.conf, uv.toml) は tg_anon_
 # トークンを含むため、リポジトリでは追跡せず端末ローカルに置く。このスクリプトが
-# 唯一の供給元で、dotflow update の after_sync から再適用される。
+# 唯一の供給元で、Home Manager の activation から再適用される。
 #
 # トークンは TAKUMI_GUARD_TOKEN、無ければ 1Password から取る。どちらも取れない
 # ときは「未設定の対象だけ匿名で有効化」して終了する。1Password 未サインインの
-# 端末で dotflow update を止めず、かつブロック機能だけは必ず効く状態にするため。
+# 端末で make apply を止めず、かつブロック機能だけは必ず効く状態にするため。
 set -euo pipefail
 
 op_item='op://dev-apikeys/Takumi Guard/credential'

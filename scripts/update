@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+[[ $(git symbolic-ref -q --short HEAD) == master ]] || { echo 'Expected master' >&2; exit 1; }
+case $(git remote get-url origin) in
+  git@github.com:uvu1/dotfiles|https://github.com/uvu1/dotfiles|ssh://git@github.com/uvu1/dotfiles|\
+  git@github.com:uvu1/dotfiles.git|https://github.com/uvu1/dotfiles.git|ssh://git@github.com/uvu1/dotfiles.git) ;;
+  *) echo 'Unexpected origin' >&2; exit 1 ;;
+esac
+status=$(git status --porcelain --untracked-files=normal)
+[[ -z $status ]] || { echo 'Commit or stash local changes before make update' >&2; exit 1; }
+git pull --ff-only origin master

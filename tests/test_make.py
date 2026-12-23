@@ -1,0 +1,70 @@
+"""Test Make entry points without network access, sudo or activation."""
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class Commands(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.cwd = Path(tmp.name)
+        shutil.copy(ROOT / 'Makefile', self.cwd)
+        (self.cwd / 'scripts').mkdir()
+        for name in ['profile', 'update']:
+            shutil.copy(ROOT / 'scripts' / name, self.cwd / 'scripts')
+        self.env = dict(os.environ, PATH=f"{self.cwd}:{os.environ['PATH']}")
+        for name in ('MAKEFLAGS', 'MFLAGS', 'MAKELEVEL'):
+            self.env.pop(name, None)
+        self.stub('uname', 'case "$1" in -sm) echo "$OS";; -r) echo "$KERNEL";; -n) echo "$HOST";; esac')
+        self.stub('id', 'echo "$ACCOUNT"')
+        self.stub('git', '''case "$1" in
+          symbolic-ref) echo "${BRANCH-master}";; remote) echo "${ORIGIN-git@github.com:uvu1/dotfiles.git}";;
+          status) echo "${DIRTY-}";; pull) echo "$*" >> log; exit "${PULL_RC-0}";; *) exit 2;; esac''')
+        for cmd in ('sudo', 'home-manager', 'scripts/upgrade'):
+            self.stub(cmd, 'echo "${0##*/} $*" >> log')
+
+    def stub(self, name, body):
+        script = self.cwd / name
+        script.write_text('#!/bin/sh\n' + body + '\n')
+        script.chmod(0o755)
+
+    def invoke(self, goals, success=True, **env):
+        log = self.cwd / 'log'
+        log.unlink(missing_ok=True)
+        base = dict(OS='Linux x86_64', ACCOUNT='uvu1', KERNEL='microsoft-standard-WSL2')
+        result = subprocess.run(['make', *goals.split()], cwd=self.cwd, env=self.env | base | env,
+                                capture_output=True, text=True, timeout=10)
+        self.assertEqual(result.returncode == 0, success, result.stderr)
+        return log.read_text().splitlines() if log.exists() else []
+
+    def test_profiles(self):
+        for user, target in [('user', 'work-mac'), ('uvu1', 'uvu1-mac')]:
+            self.assertEqual(self.invoke('apply', ACCOUNT=user, OS='Darwin arm64'),
+                             ['sudo darwin-rebuild switch --flake .#' + target])
+        self.assertEqual(self.invoke('apply'), ['home-manager switch --flake .#uvu1@arch-wsl'])
+        self.assertEqual(self.invoke('apply', False, KERNEL='linux', HOST='other'), [])
+        self.assertEqual(self.invoke('apply', False, ACCOUNT='root'), [])
+
+    def test_update_guards(self):
+        for env in (dict(BRANCH='other'), dict(ORIGIN='other'), dict(DIRTY='?? test')):
+            self.assertEqual(self.invoke('update', False, **env), [])
+        pull = 'pull --ff-only origin master'
+        self.assertEqual(self.invoke('update', False, PULL_RC='1'), [pull])
+        self.assertEqual(self.invoke('update'), [pull, 'home-manager switch --flake .#uvu1@arch-wsl'])
+
+    def test_upgrade(self):
+        self.assertEqual(self.invoke('upgrade'), [])
+        self.assertEqual(self.invoke('upgrade all'), ['upgrade all'])
+        self.assertEqual(self.invoke('upgrade nix pi'), ['upgrade nix pi'])
+        for args in ['upgrade all nix', 'upgrade unknown', 'upgrade apply', 'apply upgrade', 'nix']:
+            self.assertEqual(self.invoke(args, False), [])
+
+
+if __name__ == '__main__':
+    unittest.main()

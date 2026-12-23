@@ -17,23 +17,6 @@
         "type": "github"
       }
     },
-    "dotflow-src": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1796863867,
-        "narHash": "sha256-QhBSJ+7A2kQAp2ja8esYb/KzFN26wnIwLU03yhzlmf0=",
-        "owner": "uvu1",
-        "repo": "dotflow",
-        "rev": "fbaf036c1afff48990133895e00db491b83d5a1e",
-        "type": "github"
-      },
-      "original": {
-        "owner": "uvu1",
-        "ref": "v0.3.0",
-        "repo": "dotflow",
-        "type": "github"
-      }
-    },
     "flake-parts": {
       "inputs": {
         "nixpkgs-lib": [
@@ -321,7 +304,6 @@
     },
     "root": {
       "inputs": {
-        "dotflow-src": "dotflow-src",
         "herdr": "herdr",
         "home-manager": "home-manager",
         "neovim-nightly-overlay": "neovim-nightly-overlay",

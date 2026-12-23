@@ -9,7 +9,6 @@ let
     vm = flake.homeConfigurations."uvu1@home-dev".config;
     wsl = flake.homeConfigurations."uvu1@arch-wsl".config;
   };
-  minimumDotflow = (builtins.fromTOML (builtins.readFile ../.dotflow.toml)).minimum_dotflow_version;
   personal = [ "darwin-personal" "vm" "wsl" ];
   desktops = [ "darwin-personal" "wsl" ];
   macs = [ "darwin-personal" "darwin-work" ];
@@ -19,9 +18,10 @@ let
     in lib.assertMsg (actual == builtins.sort builtins.lessThan expected)
       "${feature}: expected ${builtins.toJSON expected}, got ${builtins.toJSON actual}";
 in
-assert check "dotflow" (builtins.attrNames profiles) (c: lib.any
-  (p: lib.getName p == "dotflow" && lib.versionAtLeast p.version minimumDotflow)
-  c.home.packages);
+assert check "GNU Make" (builtins.attrNames profiles) (c: lib.any (p: lib.getName p == "gnumake") c.home.packages);
+assert lib.all (host: let activation = host.config.homebrew.onActivation;
+  in !activation.autoUpdate && !activation.upgrade && activation.cleanup == "none")
+  (builtins.attrValues flake.darwinConfigurations);
 assert lib.all (name: check name personal (c: lib.any (p: lib.getName p == name) c.home.packages))
   [ "pi" "claude-code" "agent-browser" ];
 assert check "Claude Code" personal (c: c.home.file ? ".claude/settings.json");

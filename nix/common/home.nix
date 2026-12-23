@@ -8,7 +8,7 @@ let
   cliTools = [
     unstable.bat
     unstable.delta
-    (pkgs.callPackage ../tools/dotflow/package.nix { src = inputs.dotflow-src; })
+    pkgs.gnumake
     unstable.eza
     unstable.fd
     unstable.fzf

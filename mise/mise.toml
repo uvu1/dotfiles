@@ -1,5 +1,0 @@
-# dotflow status などが使う mise dotfiles 用。ツールはここに宣言しない。
-min_version = "2026.6.14"
-
-[settings]
-experimental = true

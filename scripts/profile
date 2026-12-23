@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Both Macs have stable account names, not necessarily matching host names.
+case "$(uname -sm):$(id -un)" in
+  'Darwin arm64:uvu1') profile=uvu1-mac ;;
+  'Darwin arm64:user') profile=work-mac ;;
+  'Linux x86_64:uvu1')
+    case "$(uname -r):$(uname -n)" in
+      *[Mm]icrosoft*:*) profile=arch-wsl ;;
+      *:home-dev) profile=home-dev ;;
+      *) echo 'Unsupported Linux host' >&2; exit 1 ;;
+    esac ;;
+  *) echo 'Unsupported OS, architecture or account' >&2; exit 1 ;;
+esac
+
+case $profile in
+  *-mac)
+    switch=(sudo darwin-rebuild switch --flake ".#$profile")
+    home="darwinConfigurations.$profile.config.home-manager.users.$(id -un)" ;;
+  *)
+    switch=(home-manager switch --flake ".#uvu1@$profile")
+    home="homeConfigurations.\"uvu1@$profile\"" ;;
+esac
+
+case ${1-} in
+  check) printf 'Profile: %s\n' "$profile" ;;
+  apply) exec "${switch[@]}" ;;
+  test)
+    generation=$(nix build --no-link --print-out-paths ".#$home.activationPackage")
+    files="$generation/home-files"
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' EXIT
+    export HOME="$tmp" XDG_CONFIG_HOME="$tmp/.config" XDG_STATE_HOME="$tmp/.local/state" XDG_CACHE_HOME="$tmp/.cache" XDG_DATA_HOME="$tmp/.local/share"
+    export PATH="$generation/home-path/bin:$PATH"
+    if [[ $profile != work-mac ]]; then tests/check-ai-config.sh "$files"; fi
+    NVIM_TEST_CONFIG="$files/.config/nvim" NVIM_TEST_BIN="$generation/home-path/bin/nvim" python3 tests/test_nvim_config.py ;;
+  *) echo 'Usage: scripts/profile check|apply|test' >&2; exit 2 ;;
+esac

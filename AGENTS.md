@@ -6,7 +6,7 @@
 - Keep every globally available tool in Nix and Home Manager: the base environment, language servers, linters, formatters, everyday CLIs, and the fallback language runtimes. `flake.lock` is what pins them.
 - Use mise only for per-project tools and runtimes. Declare them in the project's own `mise.toml` or idiomatic version file. Personal profiles get Pi from its official stable Flake, Claude Code from nixpkgs-unstable and agent-browser from the hash-pinned official binaries in `nix/tools/ai/agent-browser.nix`.
 - Declare user configuration and delivery in `nix/tools/`. Lua callbacks, shell scripts, skills and assets can stay in their native files beside their tool module.
-- Keep updates in `.dotflow.toml`. Select personal services in the corresponding environment profile. WSL activation installs generated WezTerm files into Windows.
+- Keep entry points in `Makefile` and the profile, Git update and pin update logic in `scripts/`. Select personal services in the corresponding environment profile. WSL activation installs generated WezTerm files into Windows.
 
 ## Changes
 
@@ -15,7 +15,7 @@
 - A tool must never be declared in both a Nix module and the global mise toolset. mise prepends its install directories ahead of the Nix profile, so mise silently wins and the Nix entry becomes dead weight.
 - Sheldon activates mise with `mise activate zsh` (PATH activation), not `--shims`. Shims abort with `No version is set for shim: <tool>` instead of falling through to the Nix profile, which would break every fallback runtime. Keep `wsl-local-bin` ordered before the mise plugin so `~/.local/bin` survives in `__MISE_ORIG_PATH`.
 - On WSL, `wsl-local-bin` drops the Windows PATH (`/mnt/<drive>/...`) inside zsh, because scanning it over 9P cost about 80 ms before the first prompt and 40 ms after it. Expose a Windows command that must be callable by name through the `wslCommands` map in `nix/profiles/wsl.nix`, which writes a `~/.local/bin` wrapper; never re-add `/mnt/c` directories to PATH.
-- Keep `nix/tools/mise/default.nix` and `mise/mise.toml` free of tool declarations. The latter supports `mise dotfiles` commands. Home Manager builds dotflow from the `dotflow-src` tag in `flake.nix` using upstream's `Cargo.lock`.
+- Keep `nix/tools/mise/default.nix` free of tool declarations. Do not add a global task runner: run GNU Make in the repository root.
 - Do not add project-only tools such as `bun`, `uv`, PostgreSQL, or libpq to the global toolsets.
 - Keep project-specific shell UI and editor shortcuts in the project that uses them.
 - Do not track credentials, OAuth state, histories, sessions, caches, generated memories, installation IDs, or machine-local trust decisions.
@@ -37,4 +37,4 @@ Before editing a path below, read its note in `docs/agents/`; it holds that comp
 - During actual deployment, regenerate the shim directory after removing anything from the global mise toolset (`rm -rf ~/.local/share/mise/shims && mise reshim`). `mise reshim` alone keeps orphans and `mise prune` only removes installed versions, so a stale shim would shadow the Nix profile. Do not modify live shims during a repository-only change.
 - Build the affected Home Manager generation and check the generated files in an isolated HOME.
 - Run `tests/check-ai-config.sh` after AI configuration changes.
-- Use `dotflow doctor` to validate dotflow configuration. `dotflow update --dry-run` requires a clean worktree.
+- `make check` evaluates all profiles. `make test` builds the current user generation and tests it without applying. `make apply` and `make update` deploy; `make upgrade all` changes pins and upgrades Homebrew on macOS. Never run those as validation.
