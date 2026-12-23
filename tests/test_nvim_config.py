@@ -127,9 +127,9 @@ class ConfigurationTests(unittest.TestCase):
               picks = picks + 1
               callback(items[choice])
             end
-            local one = agent("codex", "p1", "t")
+            local one = agent("claude", "p1", "t")
             local two = agent("pi", "p2", "t")
-            agents = {agent("claude", "p3", "other"), agent("codex", "p4", "t", "/")}
+            agents = {agent("claude", "p3", "other"), agent("pi", "p4", "t", "/"), agent("other", "p5", "t")}
             task.paste("code")
             assert(#writes == 0)
             table.insert(agents, one)
@@ -272,6 +272,37 @@ class ConfigurationTests(unittest.TestCase):
             '{"mise", "x", "-C", "/project", "--", "gopls"}))',
             environment={"SSH_CONNECTION": "test connection"},
         )
+
+    def test_project_config_stops_at_nearest_manifest(self):
+        self.run_lua(r'''
+            local project = require("lib.project")
+            local dir = vim.env.HOME .. "/repo"
+            vim.fn.mkdir(dir .. "/app/src", "p")
+            vim.fn.writefile({'{"devDependencies":{"@biomejs/biome":"1"}}'}, dir .. "/package.json")
+            assert(not project.uses_biome(0))
+            vim.api.nvim_buf_set_name(0, dir .. "/app/src/main.ts")
+            assert(project.uses_biome(0))
+            vim.fn.writefile({"{}"}, dir .. "/app/package.json")
+            assert(not project.uses_biome(0))
+            vim.fn.writefile({"{}"}, dir .. "/app/biome.jsonc")
+            assert(project.uses_biome(0))
+        ''')
+
+    def test_linter_wraps_bundle_with_and_without_mise(self):
+        self.run_lua(r'''
+            local mise = require("lib.mise")
+            local linter = {cmd = "haml-lint", args = {"--json"}}
+            mise.available = function() return false end
+            assert(mise.linter(linter, "/app", false) == linter)
+            local direct = mise.linter(linter, "/app", true)
+            assert(direct.cmd == "bundle" and vim.deep_equal(direct.args, {"exec", "haml-lint", "--json"}))
+            mise.available = function() return true end
+            local wrapped = mise.linter(linter, "/app", true)
+            assert(wrapped.cmd == "mise")
+            assert(vim.deep_equal(wrapped.args, {"x", "-C", "/app", "--", "bundle", "exec", "haml-lint", "--json"}))
+            assert(wrapped.env.HOME == vim.env.HOME and wrapped.env.MISE_EXEC_AUTO_INSTALL == "0")
+            assert(vim.deep_equal(linter.args, {"--json"}))
+        ''')
 
     def test_missing_compiler_does_not_install_parsers(self):
         self.run_lua(

@@ -6,7 +6,7 @@ AI が1つなら自動で選び、複数なら初回に選ぶ。`Space a p` で�
 選んだペインが終了したら次の共有時に再検出する。依頼の確定は AI ペインの Enter で行う。
 通常の worktree でも `Space d v` と `Space a v` でレビューコメントをまとめて渡せる。
 
-## Pi で Codex を使う
+## Pi で ChatGPT にログインする
 
 隣のペインで同じディレクトリに移動し、`pi` を起動する。
 初回は [Pi の認証手順](https://docs.pi.dev/latest/subscriptions) に沿って

@@ -4,7 +4,7 @@
 
 - Treat this repository's `master` branch as the source of truth. `chezmoi-master` is migration history only.
 - Keep every globally available tool in Nix and Home Manager: the base environment, language servers, linters, formatters, everyday CLIs, and the fallback language runtimes. `flake.lock` is what pins them.
-- Keep mise for per-project version switching plus the vendor CLIs that must track upstream weekly (`claude`, `aqua:openai/codex`, `aqua:vercel-labs/agent-browser`, `npm:@earendil-works/pi-coding-agent`). Declare project runtimes in that project's own `mise.toml` or idiomatic version file, never in the global toolset.
+- Use mise only for per-project tools and runtimes. Declare them in the project's own `mise.toml` or idiomatic version file. Personal profiles get Pi from its official stable Flake, Claude Code from nixpkgs-unstable and agent-browser from the hash-pinned official binaries in `nix/tools/ai/agent-browser.nix`.
 - Declare user configuration and delivery in `nix/tools/`. Lua callbacks, shell scripts, skills and assets can stay in their native files beside their tool module.
 - Keep updates in `.dotflow.toml`. Select personal services in the corresponding environment profile. WSL activation installs generated WezTerm files into Windows.
 
@@ -15,7 +15,7 @@
 - A tool must never be declared in both a Nix module and the global mise toolset. mise prepends its install directories ahead of the Nix profile, so mise silently wins and the Nix entry becomes dead weight.
 - Sheldon activates mise with `mise activate zsh` (PATH activation), not `--shims`. Shims abort with `No version is set for shim: <tool>` instead of falling through to the Nix profile, which would break every fallback runtime. Keep `wsl-local-bin` ordered before the mise plugin so `~/.local/bin` survives in `__MISE_ORIG_PATH`.
 - On WSL, `wsl-local-bin` drops the Windows PATH (`/mnt/<drive>/...`) inside zsh, because scanning it over 9P cost about 80 ms before the first prompt and 40 ms after it. Expose a Windows command that must be callable by name through the `wslCommands` map in `nix/profiles/wsl.nix`, which writes a `~/.local/bin` wrapper; never re-add `/mnt/c` directories to PATH.
-- Declare the global mise toolset in `nix/tools/mise/default.nix`; only dotflow's bootstrap tool belongs in `mise/mise.toml`.
+- Keep `nix/tools/mise/default.nix` and `mise/mise.toml` free of tool declarations. The latter supports `mise dotfiles` commands. Home Manager builds dotflow from the `dotflow-src` tag in `flake.nix` using upstream's `Cargo.lock`.
 - Do not add project-only tools such as `bun`, `uv`, PostgreSQL, or libpq to the global toolsets.
 - Keep project-specific shell UI and editor shortcuts in the project that uses them.
 - Do not track credentials, OAuth state, histories, sessions, caches, generated memories, installation IDs, or machine-local trust decisions.
@@ -26,10 +26,9 @@
 Before editing a path below, read its note in `docs/agents/`; it holds that component's constraints and validation steps.
 
 - `nix/tools/neovim/runtime/`, `tests/test_nvim_config.py`: `docs/agents/nvim.md`
-- `nix/tools/ai/`, `nix/tools/ai/sync-ai-config.py`: `docs/agents/ai-config.md`
+- `nix/tools/ai/`, `nix/tools/pi/`, `nix/tools/wakatime/`: `docs/agents/ai-config.md`
 - `nix/tools/wezterm/`: `docs/agents/wezterm.md`
 - `nix/tools/herdr/`, `nix/tools/starship/default.nix`, the herdr hook scripts: `docs/agents/herdr.md`
-- `services.aerospace` in `nix/profiles/darwin-personal.nix`: `docs/agents/aerospace.md`
 - `nix/tools/takumi-guard/sync-takumi-guard.sh`: `docs/agents/takumi-guard.md`
 
 ## Validation

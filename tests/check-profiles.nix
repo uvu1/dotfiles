@@ -1,0 +1,40 @@
+# nix eval --impure --file tests/check-profiles.nix
+# Inspect the evaluated Home Manager configs, without building or activating them.
+let
+  flake = builtins.getFlake (toString ../.);
+  lib = flake.inputs.nixpkgs.lib;
+  profiles = {
+    darwin-personal = flake.darwinConfigurations.uvu1-mac.config.home-manager.users.uvu1;
+    darwin-work = flake.darwinConfigurations.work-mac.config.home-manager.users.user;
+    vm = flake.homeConfigurations."uvu1@home-dev".config;
+    wsl = flake.homeConfigurations."uvu1@arch-wsl".config;
+  };
+  minimumDotflow = (builtins.fromTOML (builtins.readFile ../.dotflow.toml)).minimum_dotflow_version;
+  personal = [ "darwin-personal" "vm" "wsl" ];
+  desktops = [ "darwin-personal" "wsl" ];
+  macs = [ "darwin-personal" "darwin-work" ];
+  check = feature: expected: enabled:
+    let
+      actual = builtins.attrNames (lib.filterAttrs (_: enabled) profiles);
+    in lib.assertMsg (actual == builtins.sort builtins.lessThan expected)
+      "${feature}: expected ${builtins.toJSON expected}, got ${builtins.toJSON actual}";
+in
+assert check "dotflow" (builtins.attrNames profiles) (c: lib.any
+  (p: lib.getName p == "dotflow" && lib.versionAtLeast p.version minimumDotflow)
+  c.home.packages);
+assert lib.all (name: check name personal (c: lib.any (p: lib.getName p == name) c.home.packages))
+  [ "pi" "claude-code" "agent-browser" ];
+assert check "Claude Code" personal (c: c.home.file ? ".claude/settings.json");
+assert check "Shared skills" personal (c: c.home.file ? ".agents/skills/herdr");
+assert check "Pi" personal (c: c.home.activation ? piSettings);
+assert check "WakaTime" personal (c: c.home.file ? ".wakatime.cfg");
+assert check "Git identity" personal (c: c.programs.git.settings ? user.email);
+assert check "Git signing" personal (c: c.programs.git.settings.commit.gpgSign or false);
+assert check "1Password signer" desktops (c: c.programs.git.settings ? gpg.ssh.program);
+assert check "Takumi Guard" personal (c: c.home.activation ? takumiGuard);
+assert check "1Password service account" [ "vm" ] (c: c.dotfiles.onePassword.serviceAccount.enable or false);
+assert check "Herdr port forwarding" desktops (c: c.dotfiles.herdr.devPorts.enable);
+assert check "Herdr agent selection" [ "vm" ] (c: c.dotfiles.herdr.followInput.enable);
+assert check "Pi WezTerm keys" [ "vm" "wsl" ] (c: c.home.file ? ".pi/agent/keybindings.json");
+assert check "Lima CLI" macs (c: lib.any (p: lib.getName p == "lima") c.home.packages);
+true
