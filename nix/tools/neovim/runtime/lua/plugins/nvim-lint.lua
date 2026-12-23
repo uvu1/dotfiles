@@ -76,7 +76,7 @@ return {
       }
 
       -- linter → 走らせる条件。プロジェクトが採用していない流派の診断が出るのを
-      -- 防ぐ。ここに無い linter は無条件で走る。第 2 引数は lint 対象の root。
+      -- 防ぐ。Haml は下で bundle の有無を確認する。
       local gates = {
         biomejs = project.uses_biome,
         golangcilint = function(bufnr)
@@ -86,13 +86,6 @@ return {
             ".golangci.toml",
             ".golangci.json",
           })
-        end,
-        -- haml_lint は nixpkgs に無いのでグローバルには置かない。Gemfile に
-        -- 入っていないなら、そのプロジェクトは haml を lint しない方針だと
-        -- 見なす（rubocop と同じ扱い）。実行ファイルの有無ではなく方針で判断
-        -- するので、グローバルや mise.local.toml に入れても走らせない。
-        haml_lint = function(_, dir)
-          return dir ~= nil and project.bundles(dir, "haml_lint")
         end,
       }
 
@@ -121,21 +114,24 @@ return {
         lint.try_lint(names, {
           cwd = dir,
           filter = function(linter)
+            -- haml-lint は bundle 内のものだけを使う。PATH に単体でなくてもよい。
+            if linter.name == "haml_lint" then
+              return dir ~= nil and project.bundles(dir, "haml_lint")
+            end
             if
               require("config.environment").remote
               and type(linter.cmd) == "string"
               and vim.fn.executable(linter.cmd) == 0
-              and not (linter.name == "haml_lint" and dir and project.bundles(dir, "haml_lint"))
             then
               return false
             end
             local gate = gates[linter.name]
-            return gate == nil or gate(bufnr, dir)
+            return gate == nil or gate(bufnr)
           end,
           -- linter.cwd / linter.env は静的値しか取れないため、プロジェクト依存の
           -- 差し込みは try_lint 側から行う。
           wrap_linter = function(linter)
-            return mise.linter(linter, dir, { haml_lint = "haml_lint" })
+            return mise.linter(linter, dir, linter.name == "haml_lint")
           end,
         })
       end

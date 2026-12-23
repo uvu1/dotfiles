@@ -193,7 +193,7 @@ end
 --- 呼ぶ（cmd / args の評価前に deepcopy に対して呼ばれる）。
 --- @param linter table
 --- @param dir string|nil
---- @param bundled table<string, string>|nil linter 名 → gem 名
+--- @param bundled boolean 実行対象の bundle に含まれる場合のみ true
 --- @return table
 function M.linter(linter, dir, bundled)
   -- 関数 cmd の linter は自前で解決しているので触らない。
@@ -201,30 +201,15 @@ function M.linter(linter, dir, bundled)
     return linter
   end
 
-  if not M.available() then
-    local gem = bundled and bundled[linter.name]
-    if gem and require("lib.project").bundles(dir, gem) then
-      return vim.tbl_extend("force", linter, {
-        cmd = "bundle",
-        args = vim.list_extend({ "exec", linter.cmd }, linter.args or {}),
-        env = M.spawn_env(),
-      })
-    end
+  local command = bundled and { "bundle", "exec", linter.cmd } or { linter.cmd }
+  local argv = M.argv(command, dir)
+  if #argv == 1 then
     return linter
   end
 
-  local head = { "x", "-C", dir, "--" }
-  local gem = bundled and bundled[linter.name]
-
-  if gem and require("lib.project").bundles(dir, gem) then
-    vim.list_extend(head, { "bundle", "exec" })
-  end
-
-  table.insert(head, linter.cmd)
-
   return vim.tbl_extend("force", linter, {
-    cmd = "mise",
-    args = vim.list_extend(head, linter.args or {}),
+    cmd = argv[1],
+    args = vim.list_extend(vim.list_slice(argv, 2), linter.args or {}),
     env = M.spawn_env(),
   })
 end

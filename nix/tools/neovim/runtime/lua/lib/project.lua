@@ -2,36 +2,23 @@
 -- 「この buffer はどのツールの設定下にいるか」を同じ基準で判断するために使う。
 local M = {}
 
---- Directory to start an upward search from, for the given buffer.
---- @param bufnr integer
---- @return string|nil
-local function search_dir(bufnr)
+-- 最寄りの設定だけを見る。親プロジェクトの宣言は引き継がない。
+local function find_config(bufnr, names)
   local path = vim.api.nvim_buf_get_name(bufnr)
   if path == "" then
     return nil
   end
 
-  return vim.fs.dirname(path)
-end
-
---- True if any of `names` exists at or above the buffer's directory.
---- @param bufnr integer
---- @param names string[]
---- @return boolean
-function M.root_has(bufnr, names)
-  local dir = search_dir(bufnr)
-  if not dir then
-    return false
-  end
-
-  local found = vim.fs.find(names, {
-    path = dir,
+  return vim.fs.find(names, {
+    path = vim.fs.dirname(path),
     upward = true,
     type = "file",
     stop = vim.uv.os_homedir(),
-  })
+  })[1]
+end
 
-  return #found > 0
+function M.root_has(bufnr, names)
+  return find_config(bufnr, names) ~= nil
 end
 
 --- True if a file named `names` at or above the buffer's directory contains
@@ -41,30 +28,15 @@ end
 --- @param pattern string
 --- @return boolean
 function M.root_file_contains(bufnr, names, pattern)
-  local dir = search_dir(bufnr)
-  if not dir then
+  local file = find_config(bufnr, names)
+  if not file then
     return false
   end
 
-  local found = vim.fs.find(names, {
-    path = dir,
-    upward = true,
-    type = "file",
-    stop = vim.uv.os_homedir(),
-  })
-
-  for _, file in ipairs(found) do
-    local ok, lines = pcall(vim.fn.readfile, file)
-    if ok then
-      for _, line in ipairs(lines) do
-        if line:find(pattern, 1, true) then
-          return true
-        end
-      end
-    end
-  end
-
-  return false
+  local ok, lines = pcall(vim.fn.readfile, file)
+  return ok and vim.iter(lines):any(function(line)
+    return line:find(pattern, 1, true) ~= nil
+  end)
 end
 
 --- True if the buffer belongs to a project configured for biome.
@@ -93,13 +65,9 @@ function M.bundles(dir, gem)
   end
 
   local pattern = "^%s+" .. vim.pesc(gem) .. "%s"
-  for _, line in ipairs(lines) do
-    if line:match(pattern) then
-      return true
-    end
-  end
-
-  return false
+  return vim.iter(lines):any(function(line)
+    return line:match(pattern) ~= nil
+  end)
 end
 
 --- True if the buffer belongs to a project configured for prettier.
