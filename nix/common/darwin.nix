@@ -49,9 +49,10 @@
       "zen@twilight"
     ];
     onActivation = {
-      autoUpdate = true;
+      # Only `make upgrade brew` refreshes installed packages.
+      autoUpdate = false;
       cleanup = "none";
-      upgrade = true;
+      upgrade = false;
     };
   };
 
