@@ -1,10 +1,10 @@
 """Test Make entry points without network access, sudo or activation."""
 import os
-from pathlib import Path
 import shutil
 import subprocess
 import tempfile
 import unittest
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -38,9 +38,9 @@ class Commands(unittest.TestCase):
     def invoke(self, goals, success=True, **env):
         log = self.cwd / 'log'
         log.unlink(missing_ok=True)
-        base = dict(OS='Linux x86_64', ACCOUNT='uvu1', KERNEL='microsoft-standard-WSL2')
+        base = {'OS': 'Linux x86_64', 'ACCOUNT': 'uvu1', 'KERNEL': 'microsoft-standard-WSL2'}
         result = subprocess.run(['make', *goals.split()], cwd=self.cwd, env=self.env | base | env,
-                                capture_output=True, text=True, timeout=10)
+                                capture_output=True, text=True, timeout=10, check=False)
         self.assertEqual(result.returncode == 0, success, result.stderr)
         return log.read_text().splitlines() if log.exists() else []
 
@@ -56,7 +56,7 @@ class Commands(unittest.TestCase):
         self.assertEqual(self.invoke('apply', False, ACCOUNT='root'), [])
 
     def test_update_guards(self):
-        for env in (dict(BRANCH='other'), dict(ORIGIN='other'), dict(DIRTY='?? test')):
+        for env in ({'BRANCH': 'other'}, {'ORIGIN': 'other'}, {'DIRTY': '?? test'}):
             self.assertEqual(self.invoke('update', False, **env), [])
         pull = 'pull --ff-only origin master'
         self.assertEqual(self.invoke('update', False, PULL_RC='1'), [pull])

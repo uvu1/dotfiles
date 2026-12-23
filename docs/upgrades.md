@@ -1,10 +1,10 @@
 # 固定バージョンの更新
 
-リポジトリのルートで `make upgrade all` または `make upgrade nvim pi` のように実行します。Python 3、Git、curl、Flakes 対応の Nix、Make、Pi の更新には npm が必要です。GitHub と公開 npm レジストリに接続します。
+リポジトリのルートで `make upgrade all` または `make upgrade nvim pi` のように実行します。Python 3、Git、curl、Flakes 対応の Nix、Make、Pi の更新には npm が必要です。GitHub と公開 npm レジストリに接続します。特に `nvim` はプラグインごとに GitHub に問い合わせます。API の回数制限に達した場合は、解除後に再実行し、キャッシュを使用した警告がないか確認してください。
 
 | 対象 | 更新内容 |
 | --- | --- |
-| `nix` | nixpkgs 各系統、Nixvim、Home Manager、nix-darwin、nix-homebrew、disko のロック（リリース系列は維持） |
+| `nix` | 安定版 nixpkgs、nixpkgs-unstable（Claude Code・Vibe・開発ツールを含む）、Nixvim、Home Manager、nix-darwin、nix-homebrew、disko のロック（リリース系列は維持） |
 | `nvim` | nightly、`plugins.json` の各ブランチ、Discord。cord.nvim は RPC サーバーと同じリリースのコミットを使い、両 OS のバイナリと WSL 用 npiperelay も更新 |
 | `pi` | stable、npm 拡張の直接依存とロック、`npmDepsHash`、pi-wakatime。拡張をビルドし、パッチと TypeBox 置換を検証 |
 | `herdr` | 最新の正式タグとロック。ロック先のソースに対し両パッチを `git apply --check` で検証 |

@@ -66,11 +66,11 @@ mise はプロジェクト単位のバージョン切り替えだけを担当し
    pinしているプロジェクトでは `mise.local.toml` に `gem:ruby-lsp` を宣言します
    （詳細と症状は [Neovim 運用ノート](docs/agents/nvim.md)）。
 
-個人環境では [Pi 公式 Flake](https://github.com/earendil-works/pi) の `stable` と、`nixpkgs-unstable` の Claude Code を使います。更新にはそれぞれ `nix flake update pi`、`nix flake update nixpkgs-unstable` を使います。後者は共通の開発ツールにも影響します。
+個人環境では [Pi 公式 Flake](https://github.com/earendil-works/pi) の `stable` と、`nixpkgs-unstable` の Claude Code を使います。更新にはそれぞれ `make upgrade pi`、`make upgrade nix` を使います。後者は共通の開発ツールにも影響します。
 
-agent-browser は Rust のビルドを避けるため、[公式リリース](https://github.com/vercel-labs/agent-browser/releases) のバイナリを Nix で配布します。更新時は `nix/tools/ai/agent-browser.nix` のバージョン、両 OS のバイナリと同じタグのスキル用ソースのハッシュを更新します。
+agent-browser は Rust のビルドを避けるため、[公式リリース](https://github.com/vercel-labs/agent-browser/releases) のバイナリを Nix で配布します。`make upgrade ai` は `nix/tools/ai/agent-browser.nix` のバージョン、両 OS のバイナリと同じタグのスキル用ソースのハッシュを更新します。
 
-Herdr は全環境で公式 Flake の正式タグを固定し、Home Manager から配布します。週次の確認では新しい正式版があれば `flake.nix` の `herdr.url` のタグを変更し、`nix flake lock` で更新します。`uvu1@home-dev` では入力端末に SSH Agent を切り替え、個人 Mac・WSL では Herdr から `dev` への接続中に VM のユーザー所有 TCP ポート（1024 以上）を手元の `127.0.0.1` の同じ番号へ転送します。移行と検証は [Herdr の運用メモ](docs/agents/herdr.md) を参照してください。
+Herdr は全環境で公式 Flake の正式タグを固定し、Home Manager から配布します。`make upgrade herdr` で正式タグとロックを更新し、両パッチの適用可否を確認します。`uvu1@home-dev` では入力端末に SSH Agent を切り替え、個人 Mac・WSL では Herdr から `dev` への接続中に VM のユーザー所有 TCP ポート（1024 以上）を手元の `127.0.0.1` の同じ番号へ転送します。移行と検証は [Herdr の運用メモ](docs/agents/herdr.md) を参照してください。
 
 sheldonはmiseを `mise activate zsh`（PATH activation）で有効化します。`--shims` は
 版が未解決のときPATHの後方へフォールスルーせず `No version is set for shim: <tool>`
@@ -105,7 +105,7 @@ mise use uv@latest
 
 Pi の既定モデル・思考レベル・テレメトリと拡張一覧は activation で `~/.pi/agent/settings.json` にマージします。独自の設定と追加パッケージは保持します。`nix/tools/pi/extensions/` はフッター・`/fast`・Herdr・プロバイダー別プロンプト、`package.json` は npm 拡張の管理元です。Pi の `/login`、Spotify と Vibe の認証は端末ごとに行います。既存の同名拡張は `~/.pi/agent/extensions/` の外に退避してから初回適用してください。
 
-npm 拡張を更新するには `nix/tools/pi/` で `package.json` を編集し、`npm install --package-lock-only --legacy-peer-deps --ignore-scripts` を実行します。ロックの取得 URL は公開 npm レジストリに揃え、`packages.nix` の `npmDepsHash` を更新します。`pi-subs-usage` の週次残量表示と `pi-scheduler` の TypeBox 対応も更新時に確認します。
+Pi と npm 拡張は `make upgrade pi` で更新します。依存を手動で変更する場合は `nix/tools/pi/` で `package.json` を編集し、`npm install --package-lock-only --legacy-peer-deps --ignore-scripts` を実行します。ロックの取得 URL は公開 npm レジストリに揃え、`packages.nix` の `npmDepsHash` を更新します。`pi-subs-usage` の週次残量表示と `pi-scheduler` の TypeBox 対応も更新時に確認します。
 
 共通スキルは `nix/tools/ai/skills/common/` から Pi 用の `~/.agents/skills/` と Claude Code 用の `~/.claude/skills/` に配布します。
 
