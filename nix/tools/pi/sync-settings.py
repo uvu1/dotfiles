@@ -6,28 +6,30 @@ import tempfile
 from pathlib import Path
 
 
+def package_name(source):
+    if source.startswith('npm:'):
+        return source[4:].split('@', 1)[0]
+    if source.startswith('./nix-packages/') or ('/mise/installs/npm-' in source and '/node_modules/' in source):
+        return Path(source).name
+    if source.endswith('/local/pi-subs-usage-0.2.2'):
+        return 'pi-subs-usage'
+    return None
+
+
 def merge(settings, defaults):
-    managed = {Path(path).name: path for path in defaults['packages']}
+    paths = {Path(path).name: path for path in defaults['packages']}
+    managed = paths.copy()
     local = []
     for entry in settings.get('packages', []):
         source = entry if isinstance(entry, str) else entry['source']
-        if source.startswith('npm:'):
-            name = source[4:].split('@', 1)[0]
-        elif source.startswith('./nix-packages/'):
-            name = Path(source).name
-            if name not in managed:
-                continue  # A previously managed package was removed.
-        elif '/mise/installs/npm-' in source and '/node_modules/' in source:
-            name = Path(source).name
-        elif source.endswith('/local/pi-subs-usage-0.2.2'):
-            name = 'pi-subs-usage'
-        else:
-            name = None
-        if name not in managed:
-            local.append(entry)
+        name = package_name(source)
+        if name not in paths:
+            # Drop obsolete Nix entries, not unrelated local packages.
+            if not source.startswith('./nix-packages/'):
+                local.append(entry)
         elif isinstance(entry, dict):
             # Keep local resource filters when replacing the package source.
-            managed[name] = {**entry, 'source': f'./nix-packages/{name}'}
+            managed[name] = {**entry, 'source': paths[name]}
     return {**settings, **defaults, 'packages': [*managed.values(), *local]}
 
 
