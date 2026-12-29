@@ -1,10 +1,10 @@
 # dotfiles
 
-macOS（個人・仕事）、Arch WSL、NixOS 開発 VM 用の設定。
+macOS（個人・仕事）、NixOS-WSL、NixOS 開発 VM 用の設定。
 
 ## 使い方
 
-初回は[セットアップ手順](docs/setup.md)の [macOS](docs/setup.md#macos)・[Arch WSL](docs/setup.md#wsl-arch)・[NixOS](docs/setup.md#nixos-home-dev--ssh-dev) を参照。以降はリポジトリ直下で実行します。
+初回は[セットアップ手順](docs/setup.md)の [macOS](docs/setup.md#macos)・[NixOS-WSL](docs/setup.md#nixos-wsl)・[NixOS](docs/setup.md#nixos-home-dev--ssh-dev) を参照。以降はリポジトリ直下で実行します。
 
 ```sh
 scripts/profile check  # 適用先を表示
@@ -51,7 +51,7 @@ make upgrade nix pi    # 指定グループを更新（全グループは make u
 | [nix/tools/](nix/tools/) | ツール別の設定、Lua、シェルスクリプト、素材 |
 | [nix/lib/](nix/lib/) | ファイル配置の共通処理 |
 | [nix/hosts/home-dev/](nix/hosts/home-dev/) | VM の OS とディスク構成 |
-| [bootstrap/wsl/](bootstrap/wsl/) | WSL の初期設定 |
+| [nix/hosts/nixos-wsl/](nix/hosts/nixos-wsl/) | NixOS-WSL のホスト設定 |
 | [Makefile](Makefile) / [scripts/](scripts/) | 適用・更新・検証コマンド |
 | [tests/](tests/) / [.github/workflows/](.github/workflows/) | テストと CI |
 | [docs/](docs/) | [構成と編集先](docs/architecture.md)、[個人環境の設定](docs/personal-tools.md)、[ツール別の注意点](docs/agents/) |

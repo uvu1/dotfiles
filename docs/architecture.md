@@ -1,19 +1,19 @@
 # 構成とツールの管理
 
-macOS、Arch WSL、NixOS ホスト `fy-dev`（flake 名 `home-dev`） の開発環境を Nix、Home Manager、nix-darwin で管理します。
+macOS、NixOS-WSL、NixOS ホスト `fy-dev`（flake 名 `home-dev`） の開発環境を Nix、Home Manager、nix-darwin で管理します。
 設定の正本はこのリポジトリの `master` です。ネイティブ Arch は管理しません。
 WSL から Windows に WezTerm の設定・背景画像と Discord 中継用の npiperelay を配布します。
 
 ## 構成
 
-- `flake.nix`: nix-darwin（Mac）、NixOS（`home-dev`）、Home Manager standalone（WSL）の組み立て
+- `flake.nix`: nix-darwin（Mac）、NixOS（`home-dev`、`nixos-wsl`）の組み立て
 - `nix/hosts/home-dev/`: 開発 VM の OS・既存ディスク構成。仮想マシンの作成自体は管理しない
 - `nix/profiles/`: 4環境の入口（darwin-personal、darwin-work、wsl、vm）
 - `nix/common/`: 共通の Home Manager・開発ツール・macOS 設定
 - `nix/tools/<tool>/`: ツールの Nix 定義、Lua・シェル実装、素材
 - `nix/lib/`: 複数の環境で使うファイル配置処理
 - `Makefile` と `scripts/`: 適用、Git の更新、依存の更新と検証
-- `bootstrap/wsl/`: WSL の初期設定
+- `nix/hosts/nixos-wsl/`: NixOS-WSL のホスト設定
 - `tests/`: 生成した設定とツールの動作検証
 - `docs/`: 運用手順とコンポーネントの注意点
 

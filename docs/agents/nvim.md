@@ -78,7 +78,7 @@ Rubocop と二重化しない。
 ## 検証と調査
 
 ```sh
-generation=$(nix build --no-link --print-out-paths '.#homeConfigurations."uvu1@arch-wsl".activationPackage')
+generation=$(nix build --no-link --print-out-paths '.#nixosConfigurations.nixos-wsl.config.home-manager.users.uvu1.home.activationPackage')
 NVIM_TEST_BIN="$generation/home-path/bin/nvim" \
   NVIM_TEST_CONFIG="$generation/home-files/.config/nvim" \
   PATH="$generation/home-path/bin:$PATH" python3 tests/test_nvim_config.py

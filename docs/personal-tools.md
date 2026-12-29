@@ -37,7 +37,7 @@ registryを仲介して悪性packageのinstallをblockするsecurity proxyです
 mise dotfilesにも載せません。
 
 WakaTime (`Wakatime/credential`) と Takumi Guard は `dev-apikeys` を共用します。
-Mac・Arch WSL はデスクトップ連携、home-dev は同 Vault の読み取り専用 Service Account を使います。
+Mac・NixOS-WSL はデスクトップ連携、home-dev は同 Vault の読み取り専用 Service Account を使います。
 VM では `~/.config/op/dev-apikeys.token` にトークンのみを保存（所有者のみ読み書き、0600）してから Home Manager を switch します。未配置時は対話ログインしません。
 
 tokenは`TAKUMI_GUARD_TOKEN`、無ければ1Password CLIの`op read`で

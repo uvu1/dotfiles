@@ -19,7 +19,7 @@ make test            # コマンドと現環境のユーザー設定を隔離テ
 |---|---|
 | `darwin-personal` | `uvu1-mac` |
 | `darwin-work` | `work-mac` |
-| `wsl` | `uvu1@arch-wsl` |
+| `wsl` | `nixos-wsl` |
 | `vm` | `home-dev`（NixOS + Home Manager） |
 
 `scripts/profile check` は適用せずに選択先を表示します。Mac はアカウント、Linux は WSL のカーネル名または ホスト名 `fy-dev`（移行前は `home-dev`）で判定します。新規ファイルを Git flake に含めるには `git add -N <path>` などで登録します。
@@ -80,88 +80,21 @@ Raycast、Scroll Reverser、Slack、Spark、Spotify、WezTerm Nightly、Zen Twil
 Homebrew Cask で未導入分だけ導入します。宣言から外したアプリや宣言にない package は削除しません。
 アプリの認証・ライセンス登録と macOS の権限許可は、初回起動後に行います。
 
-## WSL Arch
+## NixOS-WSL
 
-Windows 側で公式 distro 一覧に `ArchLinux` があることを確認して導入します。
-
-```powershell
-wsl --list --online
-wsl --install -d ArchLinux
-```
-
-root 初期セッションでユーザーと最小依存を作成します。
+[公式手順](https://github.com/nix-community/NixOS-WSL) に従って導入します。
+初回は既定ユーザーのシェルで、Git と GNU Make を一時的に利用して適用します。
 
 ```sh
-useradd -m -G wheel -s /bin/bash uvu1
-passwd uvu1
-pacman -Syu --needed sudo git curl ca-certificates
-```
-
-`/etc/sudoers` の `%wheel ALL=(ALL:ALL) ALL` を有効化し、このリポジトリを
-`uvu1` 所有の `~/dotfiles` へ clone します。その後、次を実行します。
-
-```sh
+nix --extra-experimental-features 'nix-command flakes' shell nixpkgs#git nixpkgs#gnumake
 git clone https://github.com/uvu1/dotfiles ~/dotfiles
 cd ~/dotfiles
-sudo install -m 0644 bootstrap/wsl/wsl.conf /etc/wsl.conf
-sudo install -Dm 0644 bootstrap/wsl/WSLInterop.conf /etc/binfmt.d/WSLInterop.conf
+sudo nixos-rebuild switch --flake .#nixos-wsl
 ```
 
-Windows 側で distro 名を確認し、利用可能なら既定ユーザーも明示します。
-
-```powershell
-wsl -l -v
-wsl --manage ArchLinux --set-default-user uvu1
-wsl --shutdown
-```
-
-WSL を再起動したら systemd を確認します。Nix が未導入の場合のみ、`uvu1`
-ユーザーで multi-user インストールを実行します。
-
-```sh
-systemctl is-system-running
-test -e /proc/sys/fs/binfmt_misc/WSLInterop
-(cd /mnt/c && /mnt/c/Windows/System32/cmd.exe /d /c echo WSL-interop-ok)
-curl --proto '=https' --tlsv1.2 -L https://nixos.org/nix/install |
-  sh -s -- --daemon
-```
-
-`cmd.exe` が `Exec format error` になり、`WSLInterop` が存在しない既存環境では、
-bootstrap設定を配置して `systemd-binfmt` を再起動します。WSL全体のshutdownは
-不要です。
-
-```sh
-cd ~/dotfiles
-sudo install -m 0644 bootstrap/wsl/wsl.conf /etc/wsl.conf
-sudo install -Dm 0644 bootstrap/wsl/WSLInterop.conf /etc/binfmt.d/WSLInterop.conf
-sudo systemctl restart systemd-binfmt.service
-(cd /mnt/c && /mnt/c/Windows/System32/cmd.exe /d /c echo WSL-interop-ok)
-```
-
-新しいシェルを開くか、次のコマンドで Nix を読み込みます。`nix-command` と
-`flakes` は Home Manager が内部で実行する Nix にも適用されるよう、ユーザー設定へ
-恒久的に追加します。
-
-```sh
-. /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh
-mkdir -p ~/.config/nix
-grep -qxF 'extra-experimental-features = nix-command flakes' ~/.config/nix/nix.conf 2>/dev/null || \
-  echo 'extra-experimental-features = nix-command flakes' >> ~/.config/nix/nix.conf
-nix --version
-systemctl is-active nix-daemon.socket
-```
-
-その後、リポジトリルートで次を実行します。
-
-```sh
-nix run home-manager/release-26.05 -- switch --flake .#uvu1@arch-wsl
-mise --version
-grep -qxF /home/uvu1/.nix-profile/bin/zsh /etc/shells || \
-  echo /home/uvu1/.nix-profile/bin/zsh | sudo tee -a /etc/shells
-chsh -s /home/uvu1/.nix-profile/bin/zsh uvu1
-getent passwd uvu1
-scripts/profile check
-```
+Windows 側で対象のディストリビューションを `wsl --terminate <登録名>` で停止し、
+再起動後に `uvu1` でログインします。初回が別ユーザーの場合は `~/dotfiles` を
+`uvu1` のホームにも clone します。
 
 `mise --version` は `2026.6.14` 以上を返す必要があります。通常の nixpkgs 26.05 に
 含まれる古い mise ではなく、`flake.lock` で固定した nixpkgs-unstable 版を
@@ -183,7 +116,7 @@ YubiKey は Windows 側で管理します。以前に `wsl-ykman-setup` を実�
 make update
 ```
 
-WSL profile は Home Manager を適用し、Windows の WezTerm、AI 設定、Takumi Guard も更新します。
+WSL profile は NixOS と Home Manager を適用し、Windows の WezTerm、AI 設定、Takumi Guard も更新します。
 
 ## NixOS (`home-dev` / `ssh dev`)
 
@@ -208,7 +141,7 @@ systemctl status home-manager-uvu1.service
 Windows 側に [WezTerm Nightly](https://wezterm.org/install/windows.html) を導入します。
 同じ Nix 宣言から生成する Lua 設定と共通の背景画像を WSL から `%USERPROFILE%/.config/wezterm/` にコピーします。
 
-WSL の `home-manager switch` が生成済みの設定をコピーします。`nix/tools/wezterm/default.nix` は環境ごとにフォントと起動コマンドを選び、Lua コールバックと画像は Windows から読める相対パスで参照します。
+NixOS-WSL の Home Manager activation が生成済みの設定をコピーします。`nix/tools/wezterm/default.nix` は環境ごとにフォントと起動コマンドを選び、Lua コールバックと画像は Windows から読める相対パスで参照します。
 
 WezTerm は macOS ではローカルの zsh、Windows では `wsl.exe` 経由で WSL 内の zsh を起動します。
 WezTerm のタブは Ctrl+B を押してから、t で開き、w で閉じ、1〜9 で切り替えます。
@@ -223,7 +156,7 @@ nix flake check --no-build --all-systems
 nix eval --impure --file tests/check-profiles.nix  # 4環境の配布先を検証
 nix build --no-link --dry-run '.#darwinConfigurations."uvu1-mac".config.home-manager.users.uvu1.home.path'
 scripts/profile check
-generation=$(nix build --no-link --print-out-paths '.#homeConfigurations."uvu1@arch-wsl".activationPackage')
+generation=$(nix build --no-link --print-out-paths '.#nixosConfigurations.nixos-wsl.config.home-manager.users.uvu1.home.activationPackage')
 tests/check-ai-config.sh "$generation/home-files"
 NVIM_TEST_BIN="$generation/home-path/bin/nvim" NVIM_TEST_CONFIG="$generation/home-files/.config/nvim" python3 tests/test_nvim_config.py
 ```
