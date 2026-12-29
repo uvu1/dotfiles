@@ -1,5 +1,6 @@
 { config, lib, pkgs, wsl, ... }:
 let
+  linuxDesktop = pkgs.stdenv.isLinux && !wsl;
   settings = {
     use_fancy_tab_bar = false;
     tab_bar_at_bottom = false;
@@ -9,10 +10,10 @@ let
     tab_max_width = 32;
     initial_cols = 120;
     initial_rows = 32;
-    font_size = if wsl then 14 else 18;
+    font_size = if wsl || linuxDesktop then 14 else 18;
     font = lib.generators.mkLuaInline ("wezterm.font_with_fallback(" + lib.generators.toLua {} [
       { family = "JetBrains Mono"; weight = "Medium"; }
-      (if wsl then { family = "Hiragino Maru Gothic ProN"; } else { family = "Hiragino Sans"; weight = "Medium"; })
+      (if linuxDesktop then { family = "Noto Sans CJK JP"; } else if wsl then { family = "Hiragino Maru Gothic ProN"; } else { family = "Hiragino Sans"; weight = "Medium"; })
     ] + ")");
     text_background_opacity = 0.9;
     macos_window_background_blur = 20;
@@ -31,8 +32,9 @@ let
     window_close_confirmation = "NeverPrompt";
     default_prog = if wsl
       then [ "wsl.exe" "--cd" "~" "--exec" "${config.home.homeDirectory}/.nix-profile/bin/zsh" "-il" ]
+      else if linuxDesktop then [ "${pkgs.zsh}/bin/zsh" "-il" ]
       else [ "/bin/zsh" "-il" ];
-  } // (if wsl then { allow_win32_input_mode = false; } else {
+  } // (if wsl then { allow_win32_input_mode = false; } else if linuxDesktop then lib.optionalAttrs (config.home.sessionVariables ? LIBGL_ALWAYS_SOFTWARE) { front_end = "Software"; } else {
     send_composed_key_when_left_alt_is_pressed = false;
     native_macos_fullscreen_mode = true;
   });
@@ -61,7 +63,7 @@ let
           table.insert(cmd.args, [[herdr; exec "$0" -il]])
         end
         local _, _, window = wezterm.mux.spawn_window(cmd)
-        ${lib.optionalString (!wsl) "window:gui_window():toggle_fullscreen()"}
+        ${lib.optionalString (!wsl && !linuxDesktop) "window:gui_window():toggle_fullscreen()"}
       end)
       local appearance = wezterm.config_dir .. "/appearance.lua"
       local keybinds = wezterm.config_dir .. "/keybinds.lua"
