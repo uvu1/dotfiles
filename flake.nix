@@ -33,6 +33,11 @@
 
     nix-homebrew.url = "github:zhaofengli/nix-homebrew";
 
+    nixos-wsl = {
+      url = "github:nix-community/NixOS-WSL";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     disko = {
       url = "github:nix-community/disko";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -65,10 +70,18 @@
         uvu1-mac = mac ./nix/profiles/darwin-personal.nix;
         work-mac = mac ./nix/profiles/darwin-work.nix;
       };
-      homeConfigurations."uvu1@arch-wsl" = home-manager.lib.homeManagerConfiguration {
-        pkgs = import nixpkgs { system = linuxSystem; };
-        extraSpecialArgs = { inherit inputs; };
-        modules = [ ./nix/profiles/wsl.nix ];
+      nixosConfigurations.nixos-wsl = nixpkgs.lib.nixosSystem {
+        system = linuxSystem;
+        modules = [
+          inputs.nixos-wsl.nixosModules.default
+          home-manager.nixosModules.home-manager
+          ./nix/hosts/nixos-wsl
+          {
+            home-manager.extraSpecialArgs = { inherit inputs; };
+            home-manager.useGlobalPkgs = true;
+            home-manager.users.uvu1 = ./nix/profiles/wsl.nix;
+          }
+        ];
       };
       nixosConfigurations.home-dev = nixpkgs.lib.nixosSystem {
         system = linuxSystem;
@@ -89,7 +102,7 @@
         work-mac = self.darwinConfigurations.work-mac.system;
       };
       checks.${linuxSystem} = {
-        home-activation = self.homeConfigurations."uvu1@arch-wsl".activationPackage;
+        nixos-wsl = self.nixosConfigurations.nixos-wsl.config.system.build.toplevel;
         home-dev = self.nixosConfigurations.home-dev.config.system.build.toplevel;
       };
     };

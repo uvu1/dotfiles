@@ -18,6 +18,9 @@ class Commands(unittest.TestCase):
         (self.cwd / 'scripts').mkdir()
         for name in ['profile', 'update']:
             shutil.copy(ROOT / 'scripts' / name, self.cwd / 'scripts')
+        profile = self.cwd / 'scripts/profile'
+        profile.write_text(profile.read_text().replace('/etc/NIXOS', './NIXOS'))
+        (self.cwd / 'NIXOS').touch()
         self.env = dict(os.environ, PATH=f"{self.cwd}:{os.environ['PATH']}")
         for name in ('MAKEFLAGS', 'MFLAGS', 'MAKELEVEL'):
             self.env.pop(name, None)
@@ -48,7 +51,9 @@ class Commands(unittest.TestCase):
         for user, target in [('user', 'work-mac'), ('uvu1', 'uvu1-mac')]:
             self.assertEqual(self.invoke('apply', ACCOUNT=user, OS='Darwin arm64'),
                              ['sudo darwin-rebuild switch --flake .#' + target])
-        self.assertEqual(self.invoke('apply'), ['home-manager switch --flake .#uvu1@arch-wsl'])
+        self.assertEqual(self.invoke('apply'), ['sudo nixos-rebuild switch --flake .#nixos-wsl'])
+        (self.cwd / 'NIXOS').unlink()
+        self.assertEqual(self.invoke('apply', False), [])
         for host in ('home-dev', 'fy-dev'):
             self.assertEqual(self.invoke('apply', KERNEL='linux', HOST=host),
                              ['sudo nixos-rebuild switch --flake .#home-dev'])
@@ -61,7 +66,7 @@ class Commands(unittest.TestCase):
             self.assertEqual(self.invoke('update', False, **env), [])
         pull = 'pull --ff-only origin master'
         self.assertEqual(self.invoke('update', False, PULL_RC='1'), [pull])
-        self.assertEqual(self.invoke('update'), [pull, 'home-manager switch --flake .#uvu1@arch-wsl'])
+        self.assertEqual(self.invoke('update'), [pull, 'sudo nixos-rebuild switch --flake .#nixos-wsl'])
 
     def test_upgrade(self):
         self.assertEqual(self.invoke('upgrade'), [])

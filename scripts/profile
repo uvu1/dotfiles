@@ -7,7 +7,9 @@ case "$(uname -sm):$(id -un)" in
   'Darwin arm64:user') profile=work-mac ;;
   'Linux x86_64:uvu1')
     case "$(uname -r):$(uname -n)" in
-      *[Mm]icrosoft*:*) profile=arch-wsl ;;
+      *[Mm]icrosoft*:*)
+        [[ -e /etc/NIXOS ]] || { echo 'Only NixOS is supported on WSL' >&2; exit 1; }
+        profile=nixos-wsl ;;
       *:fy-dev|*:home-dev) profile=home-dev ;; # Accept the old hostname until the first switch.
       *) echo 'Unsupported Linux host' >&2; exit 1 ;;
     esac ;;
@@ -18,12 +20,9 @@ case $profile in
   *-mac)
     switch=(sudo darwin-rebuild switch --flake ".#$profile")
     home="darwinConfigurations.$profile.config.home-manager.users.$(id -un)" ;;
-  home-dev)
-    switch=(sudo nixos-rebuild switch --flake .#home-dev)
-    home=nixosConfigurations.home-dev.config.home-manager.users.uvu1 ;;
-  arch-wsl)
-    switch=(home-manager switch --flake ".#uvu1@$profile")
-    home="homeConfigurations.\"uvu1@$profile\"" ;;
+  home-dev|nixos-wsl)
+    switch=(sudo nixos-rebuild switch --flake ".#$profile")
+    home="nixosConfigurations.$profile.config.home-manager.users.uvu1" ;;
 esac
 
 case ${1-} in
@@ -41,7 +40,7 @@ case ${1-} in
     fi
     exec "${switch[@]}" ;;
   test)
-    generation=$(nix build --no-link --print-out-paths ".#$home.activationPackage")
+    generation=$(nix build --no-link --print-out-paths ".#$home.home.activationPackage")
     files="$generation/home-files"
     tmp=$(mktemp -d)
     trap 'rm -rf "$tmp"' EXIT

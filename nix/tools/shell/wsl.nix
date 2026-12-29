@@ -39,8 +39,7 @@ in
     };
 
     # programs.zsh 未使用で hm-session-vars.sh が読まれないため .zshenv で設定する。
-    # C.UTF-8 は Nix と Arch 両方の glibc に組み込み。Arch は LOCALE_ARCHIVE を
-    # 無視するが、名前付きロケールを要求する Nix ツール向けには残す。
+    # 名前付きロケールを要求する Nix ツール向けに LOCALE_ARCHIVE を設定する。
     ".zshenv".text = ''
       export LOCALE_ARCHIVE="${pkgs.glibcLocales}/lib/locale/locale-archive"
       export LANG=C.UTF-8

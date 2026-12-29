@@ -8,7 +8,7 @@ let
     darwin-personal = flake.darwinConfigurations.uvu1-mac.config.home-manager.users.uvu1;
     darwin-work = flake.darwinConfigurations.work-mac.config.home-manager.users.user;
     vm = host.home-manager.users.uvu1;
-    wsl = flake.homeConfigurations."uvu1@arch-wsl".config;
+    wsl = flake.nixosConfigurations.nixos-wsl.config.home-manager.users.uvu1;
   };
   personal = [ "darwin-personal" "vm" "wsl" ];
   desktops = [ "darwin-personal" "wsl" ];
