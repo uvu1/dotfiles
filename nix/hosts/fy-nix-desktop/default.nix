@@ -47,6 +47,19 @@ in
       max-cache-ttl = 86400;
     };
   };
+  # Give the active desktop access to this Deck and NVIDIA display buses only.
+  # hardware.i2c.enable would also expose motherboard SMBus adapters.
+  boot.kernelModules = [ "i2c-dev" ];
+  services.udev.packages = [
+    (pkgs.writeTextFile {
+      name = "desktop-controls-udev";
+      destination = "/etc/udev/rules.d/70-desktop-controls.rules";
+      text = ''
+        SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="0fd9", ATTR{idProduct}=="0080", TAG+="uaccess"
+        SUBSYSTEM=="i2c-dev", KERNEL=="i2c-[0-9]*", ATTRS{name}=="NVIDIA i2c adapter *", TAG+="uaccess"
+      '';
+    })
+  ];
   hardware.cpu.amd.updateMicrocode = true;
   hardware.enableRedistributableFirmware = true;
   systemd.tpm2.pcrphases.enable = true;

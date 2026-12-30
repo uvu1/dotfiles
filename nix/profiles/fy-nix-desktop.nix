@@ -7,6 +7,7 @@ in
     (import ../common/home.nix { isPersonal = true; })
     ../tools/wezterm
     ../tools/plasma
+    ../tools/streamdeck
     ../tools/onepassword/kwallet.nix
   ];
   dotfiles.onePassword.systemCommand = "${osConfig.security.wrapperDir}/op";
