@@ -8,6 +8,7 @@ in
     ../tools/git/signing.nix
     ../tools/wezterm
     ../tools/plasma
+    ../tools/spark
     ../tools/streamdeck
     ../tools/onepassword/kwallet.nix
   ];
