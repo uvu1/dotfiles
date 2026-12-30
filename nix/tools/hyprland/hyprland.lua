@@ -1,5 +1,4 @@
--- Hyper-V reports no physical display size; avoid automatic scaling.
-hl.monitor({ output = "Virtual-1", mode = "preferred", position = "auto", scale = 1 })
+hl.monitor({ output = "desc:Dell Inc. AW2725Q", mode = "3840x2160@239.99", position = "auto", scale = 1.5 })
 
 hl.on("hyprland.start", function()
   hl.exec_cmd("fcitx5 -d")

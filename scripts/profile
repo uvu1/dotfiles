@@ -11,6 +11,7 @@ case "$(uname -sm):$(id -un)" in
         [[ -e /etc/NIXOS ]] || { echo 'Only NixOS is supported on WSL' >&2; exit 1; }
         profile=nixos-wsl ;;
       *:fy-dev|*:home-dev) profile=home-dev ;; # Accept the old hostname until the first switch.
+      *:native-desktop|*:fy-nix-desktop) profile=fy-nix-desktop ;;
       *) echo 'Unsupported Linux host' >&2; exit 1 ;;
     esac ;;
   *) echo 'Unsupported OS, architecture or account' >&2; exit 1 ;;
@@ -20,7 +21,7 @@ case $profile in
   *-mac)
     switch=(sudo darwin-rebuild switch --flake ".#$profile")
     home="darwinConfigurations.$profile.config.home-manager.users.$(id -un)" ;;
-  home-dev|nixos-wsl)
+  home-dev|nixos-wsl|fy-nix-desktop)
     switch=(sudo nixos-rebuild switch --flake ".#$profile")
     home="nixosConfigurations.$profile.config.home-manager.users.uvu1" ;;
 esac

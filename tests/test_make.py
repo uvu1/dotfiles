@@ -54,6 +54,9 @@ class Commands(unittest.TestCase):
         self.assertEqual(self.invoke('apply'), ['sudo nixos-rebuild switch --flake .#nixos-wsl'])
         (self.cwd / 'NIXOS').unlink()
         self.assertEqual(self.invoke('apply', False), [])
+        for host in ('native-desktop', 'fy-nix-desktop'):
+            self.assertEqual(self.invoke('apply', KERNEL='linux', HOST=host),
+                             ['sudo nixos-rebuild switch --flake .#fy-nix-desktop'])
         for host in ('home-dev', 'fy-dev'):
             self.assertEqual(self.invoke('apply', KERNEL='linux', HOST=host),
                              ['sudo nixos-rebuild switch --flake .#home-dev'])

@@ -102,34 +102,21 @@
         ];
       };
 
-      nixosConfigurations.hyperv-desktop = nixpkgs.lib.nixosSystem {
+      nixosConfigurations.fy-nix-desktop = nixpkgs.lib.nixosSystem {
         system = linuxSystem;
         modules = [
           home-manager.nixosModules.home-manager
-          ./nix/hosts/hyperv-desktop
+          ./nix/hosts/fy-nix-desktop
           {
             home-manager.extraSpecialArgs = { inherit inputs; };
             home-manager.useGlobalPkgs = true;
-            home-manager.users.uvu1 = ./nix/profiles/hyperv-desktop.nix;
-          }
-        ];
-      };
-
-      nixosConfigurations.native-desktop = nixpkgs.lib.nixosSystem {
-        system = linuxSystem;
-        modules = [
-          home-manager.nixosModules.home-manager
-          ./nix/hosts/native-desktop
-          {
-            home-manager.extraSpecialArgs = { inherit inputs; };
-            home-manager.useGlobalPkgs = true;
-            home-manager.users.uvu1 = ./nix/profiles/native-desktop.nix;
+            home-manager.users.uvu1 = ./nix/profiles/fy-nix-desktop.nix;
           }
         ];
       };
       packages.${linuxSystem}.native-live = (nixpkgs.lib.nixosSystem {
         system = linuxSystem;
-        modules = [ ./nix/hosts/native-desktop/live.nix ];
+        modules = [ ./nix/hosts/fy-nix-desktop/live.nix ];
       }).config.system.build.isoImage;
 
       checks.${darwinSystem} = {
@@ -138,8 +125,7 @@
       };
       checks.${linuxSystem} = {
         nixos-wsl = self.nixosConfigurations.nixos-wsl.config.system.build.toplevel;
-        native-desktop = self.nixosConfigurations.native-desktop.config.system.build.toplevel;
-        hyperv-desktop = self.nixosConfigurations.hyperv-desktop.config.system.build.toplevel;
+        fy-nix-desktop = self.nixosConfigurations.fy-nix-desktop.config.system.build.toplevel;
         home-dev = self.nixosConfigurations.home-dev.config.system.build.toplevel;
       };
     };

@@ -4,12 +4,16 @@ let
   windowsEsp = "f6a366b7-65af-4a37-a5d6-92b82a59ba7b";
 in
 {
-  imports = [ ../../common/desktop.nix ./nvidia.nix ];
-  networking.hostName = "native-desktop";
+  imports = [ ../../common/desktop.nix ./nvidia.nix ./uki.nix ];
+  networking.hostName = "fy-nix-desktop";
   hardware.cpu.amd.updateMicrocode = true;
   hardware.enableRedistributableFirmware = true;
+  systemd.tpm2.pcrphases.enable = true;
   boot.initrd = {
     systemd.enable = true;
+    # Match the enter-initrd policy signed by uki.py before unlocking cryptroot.
+    systemd.tpm2.pcrphases.enable = true;
+    luks.devices.cryptroot.crypttabExtraOpts = [ "tpm2-device=auto" ];
     availableKernelModules = [ "nvme" "xhci_pci" "usbhid" "hid_generic" "usb_storage" "sd_mod" ];
     # A recovery passphrase must work before enrolling any TPM token.
     luks.devices.cryptroot.device = "/dev/disk/by-partlabel/NIXOS-LUKS";
