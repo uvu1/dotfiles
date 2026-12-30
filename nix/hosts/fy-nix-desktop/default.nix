@@ -24,7 +24,8 @@ in
 {
   imports = [ ../../common/desktop.nix ./nvidia.nix ./uki.nix ];
   networking.hostName = "fy-nix-desktop";
-  nixpkgs.config.allowUnfreePackages = [ "1password" "discord-canary" "obsidian" "slack" "spotify" "zoom" ];
+  nixpkgs.config.allowUnfreePackages = [ "1password" "discord-canary" "obsidian" "slack" "spotify" "zoom" "steam" "steam-unwrapped" ];
+  programs.steam.enable = true;
   # The NixOS module installs the BrowserSupport wrapper used by native messaging.
   programs._1password-gui.enable = true;
   # The desktop app checks the effective group of the NixOS setgid op wrapper.

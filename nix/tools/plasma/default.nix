@@ -180,6 +180,35 @@ in
     KPackageStructure = "KWin/Script";
   };
   xdg.dataFile."kwin/scripts/move-and-follow/contents/code/main.js".source = ./move-and-follow.js;
+  xdg.dataFile."kwin/scripts/workshop-background/metadata.json".text = builtins.toJSON {
+    KPlugin = { Id = "workshop-background"; Name = "Show Workshop background"; Version = "1.0"; };
+    X-Plasma-API = "javascript";
+    KPackageStructure = "KWin/Script";
+  };
+  xdg.dataFile."kwin/scripts/workshop-background/contents/code/main.js".text = ''
+    // Noctalia's full-output surface (layer 1) covers the engine (layer 0).
+    function syncBackground(removed) {
+      const windows = workspace.windowList().filter(w => w !== removed);
+      const playing = windows.some(w => w.resourceClass === 'linux-wallpaperengine'
+        && w.layer === 0 && w.output.name === 'DP-2');
+      for (const w of windows) {
+        if (w.resourceClass !== 'noctalia' || w.layer !== 1) continue;
+        const g = w.output.geometry;
+        if (w.width === g.width && w.height === g.height)
+          w.opacity = playing && w.output.name === 'DP-2' ? 0 : 1;
+      }
+    }
+    function watch(w) {
+      if (['noctalia', 'linux-wallpaperengine'].includes(w.resourceClass)) {
+        w.frameGeometryChanged.connect(() => syncBackground());
+        w.outputChanged.connect(() => syncBackground());
+      }
+    }
+    workspace.windowList().forEach(watch);
+    workspace.windowAdded.connect(w => { watch(w); syncBackground(); });
+    workspace.windowRemoved.connect(w => syncBackground(w));
+    syncBackground();
+  '';
   programs.plasma = {
     fonts = let ui = { family = "Inter"; pointSize = 10; }; in {
       general = ui;
@@ -232,6 +261,7 @@ in
       # ElectricNone: disable the pointer corner, not the Overview effect.
       "Effect-overview".BorderActivate = 9;
       Plugins."move-and-followEnabled" = true;
+      Plugins."workshop-backgroundEnabled" = true;
     };
     shortcuts = {
       kwin = {
