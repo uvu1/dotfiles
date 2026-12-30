@@ -5,11 +5,13 @@ in
 {
   imports = [
     (import ../common/home.nix { isPersonal = true; })
+    ../tools/git/signing.nix
     ../tools/wezterm
     ../tools/plasma
     ../tools/streamdeck
     ../tools/onepassword/kwallet.nix
   ];
+  programs.git.settings.gpg.ssh.program = "${osConfig.programs._1password-gui.package}/bin/op-ssh-sign";
   dotfiles.onePassword.systemCommand = "${osConfig.security.wrapperDir}/op";
   home.sessionVariables.BROWSER = lib.getExe zen;
 
