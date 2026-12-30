@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Preview only: this is NOT a session lock. Never enter a password here.
+set -euo pipefail
+case ${1:-} in
+  --preview|--check) ;;
+  *) echo 'Usage: bash scripts/preview-lock-screen --check|--preview' >&2; exit 2 ;;
+esac
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+shell=$work/org.kde.plasma.desktop
+cp -rL /run/current-system/sw/share/plasma/shells/org.kde.plasma.desktop "$shell"
+chmod -R u+w "$shell"
+python3 "$(dirname "$0")/../nix/tools/plasma/lock-screen.py" "$shell"
+if [[ $1 == --check ]]; then
+  qmlformat "$shell/contents/lockscreen/LockScreen.qml" >/dev/null
+  exit 0
+fi
+# Use the current primary without changing the real lock screen configuration.
+primary=$(kscreen-doctor -j | jq -er '[.outputs[] | select(.enabled and .priority == 1) | .name] | if length == 1 then .[0] else error("No unique primary") end')
+mkdir "$work/config"
+cp "${XDG_CONFIG_HOME:-$HOME/.config}/kscreenlockerrc" "$work/config/"
+export XDG_CONFIG_HOME="$work/config"
+kwriteconfig6 --file kscreenlockerrc --group Greeter --group LnF --group General --key primaryOutputName "$primary"
+echo 'Preview only, NOT locked. Do not enter credentials. Ends after 30 seconds.' >&2
+timeout 30s /run/current-system/sw/libexec/kscreenlocker_greet --testing --shell "$shell" || [[ $? == 124 ]]

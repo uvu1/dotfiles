@@ -1,11 +1,30 @@
-{ pkgs, ... }:
+{ config, pkgs, ... }:
 let
+  sky = import ../../tools/plasma/sky-palette.nix;
+  greeterConfig = (pkgs.formats.toml { }).generate "greeter.toml" {
+    session.default = "plasma";
+    user.default = "uvu1";
+    keyboard.layout = "us";
+    output.name = "DP-2";
+    clock = { time_format = "%H:%M"; date_format = "%A, %B %d"; };
+    appearance = {
+      scheme = "Synced";
+      theme_mode = "dark";
+      # Greeter 1.7 uses the old names for these two palette roles.
+      palette = removeAttrs sky [ "surface_container" "outline_variant" ] // {
+        surface_variant = sky.surface_container;
+        outline = sky.outline_variant;
+        shadow = sky.surface;
+      };
+    };
+  };
   # GPT PARTUUID of the existing Windows ESP, not a disk number or NTFS volume.
   windowsEsp = "f6a366b7-65af-4a37-a5d6-92b82a59ba7b";
 in
 {
   imports = [ ../../common/desktop.nix ./nvidia.nix ./uki.nix ];
   networking.hostName = "fy-nix-desktop";
+  nixpkgs.config.allowUnfreePackages = [ "discord-canary" "obsidian" "slack" "spotify" "zoom" ];
   hardware.cpu.amd.updateMicrocode = true;
   hardware.enableRedistributableFirmware = true;
   systemd.tpm2.pcrphases.enable = true;
@@ -50,9 +69,22 @@ in
       '';
     };
   };
-  environment.systemPackages = with pkgs; [ sbctl efibootmgr tpm2-tools ];
+  environment.systemPackages = with pkgs; [ sbctl efibootmgr tpm2-tools klassy whitesur-icon-theme ];
+  fonts.packages = [ pkgs.inter ];
+  fonts.fontconfig.defaultFonts.sansSerif = [ "Inter" "Noto Sans CJK JP" ];
+  services.desktopManager.plasma6.enable = true;
+  services.displayManager.defaultSession = "plasma";
+  # Use stable greetd/PAM; the unstable greeter module needs newer Polkit options.
+  services.accounts-daemon.enable = true;
   services.greetd = {
     enable = true;
-    settings.default_session.command = "${pkgs.tuigreet}/bin/tuigreet --cmd start-hyprland";
+    settings.default_session.command = pkgs.writeShellScript "start-noctalia-greeter" ''
+      export XDG_DATA_DIRS="${config.services.displayManager.sessionData.desktops}/share:''${XDG_DATA_DIRS:-/run/current-system/sw/share}"
+      exec ${pkgs.noctalia-greeter}/bin/noctalia-greeter-session
+    '';
   };
+  systemd.tmpfiles.rules = [
+    "d /var/lib/noctalia-greeter 0750 greeter greeter -"
+    "L+ /var/lib/noctalia-greeter/greeter.toml - - - - ${greeterConfig}"
+  ];
 }

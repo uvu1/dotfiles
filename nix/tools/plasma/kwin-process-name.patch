@@ -1,0 +1,79 @@
+--- a/src/shell/wayland/wayland_toplevels.h
++++ b/src/shell/wayland/wayland_toplevels.h
+@@ -34,4 +34,5 @@
+ struct ActiveToplevel {
+   std::string title;
++  std::string processName{};
+   std::string appId;
+   std::string identifier;
+--- a/src/compositors/kde/kwin_active_window.h
++++ b/src/compositors/kde/kwin_active_window.h
+@@ -66,5 +66,5 @@
+     void uninstallScript();
+     [[nodiscard]] bool runTransientScript(const std::string& source, std::string_view label);
+-    void onNotifyActiveWindow(const std::string& caption, const std::string& resourceClass, const std::string& uuid);
++    void onNotifyActiveWindow(const std::string& caption, const std::string& resourceClass, const std::string& uuid, const std::string& pid);
+     void onNotifyWindowList(const std::string& payload);
+     void notifyChanged() const;
+--- a/src/compositors/kde/kwin_active_window.cpp
++++ b/src/compositors/kde/kwin_active_window.cpp
+@@ -50,5 +50,5 @@
+   try {
+     if (!window) {
+-      callDBus(BUS, PATH, IFACE, "notifyActiveWindow", "", "", "");
++      callDBus(BUS, PATH, IFACE, "notifyActiveWindow", "", "", "", "");
+       return;
+     }
+@@ -58,5 +58,5 @@
+     const caption = window.caption || "";
+     const resourceClass = window.resourceClass || "";
+-    callDBus(BUS, PATH, IFACE, "notifyActiveWindow", caption, resourceClass, windowUuid(window));
++    callDBus(BUS, PATH, IFACE, "notifyActiveWindow", caption, resourceClass, windowUuid(window), String(window.pid || 0));
+   } catch (error) {
+     print("noctalia-active-window notify failed: " + error);
+@@ -284,8 +284,8 @@
+           ->addVTable(
+               sdbus::registerMethod("notifyActiveWindow")
+-                  .withInputParamNames("caption", "resourceClass", "uuid")
++                  .withInputParamNames("caption", "resourceClass", "uuid", "pid")
+                   .implementedAs(
+-                      [this](const std::string& caption, const std::string& resourceClass, const std::string& uuid) {
+-                        onNotifyActiveWindow(caption, resourceClass, uuid);
++                      [this](const std::string& caption, const std::string& resourceClass, const std::string& uuid, const std::string& pid) {
++                        onNotifyActiveWindow(caption, resourceClass, uuid, pid);
+                       }
+                   ),
+@@ -710,5 +710,5 @@
+
+   void KwinActiveWindow::onNotifyActiveWindow(
+-      const std::string& caption, const std::string& resourceClass, const std::string& uuid
++      const std::string& caption, const std::string& resourceClass, const std::string& uuid, const std::string& pid
+   ) {
+     const auto before = m_current;
+@@ -728,6 +728,18 @@
+         identifier = appId + ":" + title;
+       }
++      std::string processName;
++      if (!pid.empty() && pid.size() <= 10 && pid.find_first_not_of("0123456789") == std::string::npos) {
++        std::error_code ec;
++        processName = std::filesystem::read_symlink("/proc/" + pid + "/exe", ec).filename().string();
++        if (processName.ends_with(" (deleted)")) {
++          processName.resize(processName.size() - 10);
++        }
++        while (processName.starts_with('.') && processName.ends_with("-wrapped")) {
++          processName = processName.substr(1, processName.size() - 9);
++        }
++      }
+       m_current = ActiveToplevel{
+           .title = title,
++          .processName = std::move(processName),
+           .appId = appId,
+           .identifier = identifier,
+@@ -743,5 +755,6 @@
+         return false;
+       }
+-      return before->title != m_current->title
++      return before->processName != m_current->processName
++          || before->title != m_current->title
+           || before->appId != m_current->appId
+           || before->identifier != m_current->identifier;

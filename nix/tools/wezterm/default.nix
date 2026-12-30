@@ -27,7 +27,8 @@ let
     default_cursor_style = "SteadyBar";
     window_content_alignment = { horizontal = "Center"; vertical = "Center"; };
     use_ime = true;
-    window_decorations = "RESIZE";
+    # Request server-side decorations so KWin controls the title buttons.
+    window_decorations = if linuxDesktop then "TITLE | RESIZE" else "RESIZE";
     enable_tab_bar = true;
     window_close_confirmation = "NeverPrompt";
     default_prog = if wsl

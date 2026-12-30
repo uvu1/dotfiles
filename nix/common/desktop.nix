@@ -12,7 +12,6 @@
     keyboards.default = { ids = [ "*" ]; settings.main.capslock = "insert"; };
   };
   programs.zsh.enable = true;
-  programs.hyprland.enable = true;
   hardware.graphics.enable = true;
   security.polkit.enable = true;
   services.dbus.enable = true;

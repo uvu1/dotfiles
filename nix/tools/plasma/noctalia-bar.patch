@@ -1,0 +1,40 @@
+--- a/src/shell/bar/widgets/active_window_widget.cpp
++++ b/src/shell/bar/widgets/active_window_widget.cpp
+@@ -180,8 +180,6 @@
+   } else {
+     identifier = current->identifier;
+-    title = StringUtils::windowTitleSingleLine(current->title);
+     appId = current->appId;
+-    if (title.empty()) {
+-      title = appId;
+-    }
++    // Keep appId for icon lookup and as a fallback when /proc is unavailable.
++    title = current->processName.empty() ? appId : current->processName;
+   }
+--- a/src/shell/bar/widgets/workspaces_widget.cpp
++++ b/src/shell/bar/widgets/workspaces_widget.cpp
+@@ -231,6 +231,24 @@
+     }
+   }
+ 
++  // Keep the next free desktop after the last used one, wrapping at the end.
++  // Filter before diffing so clicks still use the original KWin desktop IDs.
++  std::size_t firstEmpty = current.size();
++  std::size_t spare = 0;
++  for (std::size_t i = 0; i < current.size(); ++i) {
++    if (!isEmptyWorkspace(current[i].workspace)) {
++      spare = i + 1;
++    } else if (firstEmpty == current.size()) {
++      firstEmpty = i;
++    }
++  }
++  if (spare == current.size()) spare = firstEmpty;
++  for (std::size_t i = current.size(); i > 0; --i) {
++    if (i - 1 != spare && isEmptyWorkspace(current[i - 1].workspace)) {
++      current.erase(current.begin() + (i - 1));
++    }
++  }
++
+   if (!m_cachedState.empty() && !current.empty() && !std::ranges::any_of(current, [](const WorkspaceState& state) {
+         return state.workspace.active;
+       })) {
