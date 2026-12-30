@@ -7,7 +7,9 @@ in
     (import ../common/home.nix { isPersonal = true; })
     ../tools/wezterm
     ../tools/plasma
+    ../tools/onepassword/kwallet.nix
   ];
+  dotfiles.onePassword.systemCommand = "${osConfig.security.wrapperDir}/op";
   home.sessionVariables.BROWSER = lib.getExe zen;
 
   # Zen's LD_LIBRARY_PATH pulls newer libraries into Slack on slack:// activation.

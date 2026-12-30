@@ -132,6 +132,11 @@
                 inherit (nixpkgs.legacyPackages.${linuxSystem}) libsForQt5 qt6 qt6Packages fcitx5-mozc;
               })
             ];
+            # Keep the personal CLI pin when moving op from Home Manager to NixOS.
+            programs._1password.package = (import inputs.nixpkgs-unstable {
+              system = linuxSystem;
+              config.allowUnfreePackages = [ "1password-cli" ];
+            })._1password-cli;
             home-manager.sharedModules = [ inputs.plasma-manager.homeModules.plasma-manager ];
             home-manager.extraSpecialArgs = { inherit inputs; };
             home-manager.useGlobalPkgs = true;

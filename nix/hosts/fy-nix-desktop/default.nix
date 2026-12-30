@@ -24,7 +24,29 @@ in
 {
   imports = [ ../../common/desktop.nix ./nvidia.nix ./uki.nix ];
   networking.hostName = "fy-nix-desktop";
-  nixpkgs.config.allowUnfreePackages = [ "discord-canary" "obsidian" "slack" "spotify" "zoom" ];
+  nixpkgs.config.allowUnfreePackages = [ "1password" "discord-canary" "obsidian" "slack" "spotify" "zoom" ];
+  # The NixOS module installs the BrowserSupport wrapper used by native messaging.
+  programs._1password-gui.enable = true;
+  # The desktop app checks the effective group of the NixOS setgid op wrapper.
+  programs._1password.enable = true;
+  environment.etc."1password/custom_allowed_browsers" = {
+    text = ''
+      zen
+    '';
+    mode = "0644";
+  };
+  # Create the OpenPGP key and GPG-backed wallet interactively, never in Nix.
+  programs.gnupg.agent = {
+    enable = true;
+    enableSSHSupport = false;
+    pinentryPackage = pkgs.pinentry-qt;
+    settings = {
+      # Presets ignore the idle TTL; ordinary entries still expire after 10 min idle.
+      allow-preset-passphrase = "";
+      default-cache-ttl = 600;
+      max-cache-ttl = 86400;
+    };
+  };
   hardware.cpu.amd.updateMicrocode = true;
   hardware.enableRedistributableFirmware = true;
   systemd.tpm2.pcrphases.enable = true;
