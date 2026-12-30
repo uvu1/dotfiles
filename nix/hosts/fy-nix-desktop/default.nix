@@ -33,6 +33,7 @@ in
   environment.etc."1password/custom_allowed_browsers" = {
     text = ''
       zen
+      firefox-devedition
     '';
     mode = "0644";
   };

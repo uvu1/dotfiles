@@ -43,6 +43,7 @@ in
   home.packages = with pkgs; [
     linux-wallpaperengine
     zen
+    firefox-devedition
     wezterm
     discord-canary
     kdePackages.kleopatra
