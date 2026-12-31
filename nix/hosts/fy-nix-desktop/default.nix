@@ -26,7 +26,7 @@ in
   imports = [ ../../common/desktop.nix ./nvidia.nix ./uki.nix ./plasma-compat.nix ];
   home-manager.extraSpecialArgs = { inherit displays; };
   networking.hostName = "fy-nix-desktop";
-  nixpkgs.config.allowUnfreePackages = [ "1password" "discord-canary" "obsidian" "slack" "spark-mail" "spotify" "zoom" "steam" "steam-unwrapped" ];
+  nixpkgs.config.allowUnfreePackages = [ "1password" "obsidian" "slack" "spark-mail" "spotify" "zoom" "steam" "steam-unwrapped" ];
   i18n.extraLocales = [ "ja_JP.UTF-8/UTF-8" ];
   security.rtkit.enable = true;
   programs.nix-ld.enable = true;

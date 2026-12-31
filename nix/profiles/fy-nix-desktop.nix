@@ -1,6 +1,11 @@
 { inputs, lib, osConfig, pkgs, ... }:
 let
   zen = inputs.zen-browser.packages.${pkgs.stdenv.hostPlatform.system}.twilight;
+  # Newer Canary fixes NVIDIA video stutter; its KDE Wayland launcher sets scale factor 1.
+  discordCanary = (import inputs.nixpkgs-unstable {
+    system = pkgs.stdenv.hostPlatform.system;
+    config.allowUnfreePackages = [ "discord-canary" "discord-canary-unwrapped" ];
+  }).discord-canary;
 in
 {
   imports = [
@@ -29,7 +34,7 @@ in
     zen
     firefox-devedition
     wezterm
-    discord-canary
+    discordCanary
     kdePackages.kleopatra
     obsidian
     zoom-us

@@ -18,7 +18,7 @@
     Exec=${pkgs.writeShellScript "login-layout" ''
       ${config.home.sessionVariables.BROWSER} --name zen-twilight &
       ${pkgs.wezterm}/bin/wezterm start --cwd "$HOME" &
-      ${pkgs.discord-canary}/bin/DiscordCanary &
+      ${config.home.path}/bin/DiscordCanary &
       wait
     ''}
   '';
