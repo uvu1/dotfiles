@@ -9,6 +9,15 @@
 - `home-dev` uses `nixosConfigurations.home-dev` with embedded Home Manager. Preserve the VM-local SSH public key at `/etc/nixos/key.pub` and the existing disk layout. Never format disks during updates.
 - Keep entry points in `Makefile` and the profile, Git update and pin update logic in `scripts/`. Select personal services in the corresponding environment profile. WSL activation installs generated WezTerm files into Windows.
 
+## Design rules for changes
+
+- Start with the change a reader would look for. `flake.nix` wires inputs, hosts, profiles and outputs. Put OS policy, compatibility overlays and hardware facts in `nix/hosts/<host>/`. Pass facts to consumers (e.g. `displays.nix` via Home Manager arguments); tools must not import a host or profile.
+- Profiles say **what** is enabled, tools say **how**. Keep imports, environment choices and simple package lists visible in the profile. Move a wrapper, service, package recipe or integration into `nix/tools/<feature>/` even for a single host. Keep its files together, not grouped by programming language.
+- Split by reason to change, not line count. Keep short glue inline; put nontrivial JS, Lua, shell and Python in native files beside the Nix module. Inject paths and settings at the Nix boundary. Prefer structured data for machine-updated pins over matching Nix whitespace.
+- Use `common/` for shared policy and `lib/` for reusable mechanisms. Prefer explicit imports over automatic discovery or an enable flag per module. Keep personal/work policy separate from OS and hardware checks. A few repeated imports are fine.
+- New environment: update flake outputs/checks, `scripts/profile`, `tests/test_make.py`, `tests/check-profiles.nix`, README and setup/architecture docs together. Keep expected feature sets independent of implementation; verify work profiles exclude personal features.
+- New direct flake input: assign an update group in `scripts/upgrade` or document an intentional hold, and cover it in `tests/test_upgrade.py` and `docs/upgrades.md`. Never run a real upgrade to test this.
+
 ## Changes
 
 - Read the relevant profile and its source dotfile before editing.
@@ -26,7 +35,7 @@
 
 Before editing a path below, read its note in `docs/agents/`; it holds that component's constraints and validation steps.
 
-- `nix/tools/neovim/runtime/`, `tests/test_nvim_config.py`: `docs/agents/nvim.md`
+- `nix/tools/neovim/runtime/`, `tests/test_nvim_config.py`, `tests/nvim/`: `docs/agents/nvim.md`
 - `nix/tools/ai/`, `nix/tools/pi/`, `nix/tools/wakatime/`: `docs/agents/ai-config.md`
 - `nix/tools/wezterm/`: `docs/agents/wezterm.md`
 - `nix/tools/herdr/`, `nix/tools/starship/default.nix`, the herdr hook scripts: `docs/agents/herdr.md`
