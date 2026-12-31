@@ -61,8 +61,12 @@ let
       for key, value in pairs(${lib.generators.toLua {} settings}) do config[key] = value end
       wezterm.on("gui-startup", function(cmd)
         cmd = cmd or {}
-        if not cmd.args then
-          cmd.args = { table.unpack(config.default_prog) }
+        -- With --cwd alone WezTerm fills args with the default login shell.
+        local shell = config.default_prog
+        local cwd_only = cmd.cwd and cmd.args and
+          table.concat(cmd.args, "\0") == table.concat(shell, "\0")
+        if not cmd.args or cwd_only then
+          cmd.args = { table.unpack(shell) }
           table.insert(cmd.args, "-c")
           table.insert(cmd.args, [[herdr; exec "$0" -il]])
         end
