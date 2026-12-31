@@ -25,6 +25,7 @@ in
   imports = [ ../../common/desktop.nix ./nvidia.nix ./uki.nix ];
   networking.hostName = "fy-nix-desktop";
   nixpkgs.config.allowUnfreePackages = [ "1password" "discord-canary" "obsidian" "slack" "spark-mail" "spotify" "zoom" "steam" "steam-unwrapped" ];
+  i18n.extraLocales = [ "ja_JP.UTF-8/UTF-8" ];
   programs.steam.enable = true;
   # The NixOS module installs the BrowserSupport wrapper used by native messaging.
   programs._1password-gui.enable = true;
