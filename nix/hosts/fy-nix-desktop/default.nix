@@ -27,6 +27,7 @@ in
   nixpkgs.config.allowUnfreePackages = [ "1password" "discord-canary" "obsidian" "slack" "spark-mail" "spotify" "zoom" "steam" "steam-unwrapped" ];
   i18n.extraLocales = [ "ja_JP.UTF-8/UTF-8" ];
   security.rtkit.enable = true;
+  programs.nix-ld.enable = true;
   programs.steam.enable = true;
   # The NixOS module installs the BrowserSupport wrapper used by native messaging.
   programs._1password-gui.enable = true;
