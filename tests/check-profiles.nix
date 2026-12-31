@@ -4,21 +4,34 @@ let
   flake = builtins.getFlake (toString ../.);
   lib = flake.inputs.nixpkgs.lib;
   host = flake.nixosConfigurations.home-dev.config;
+  desktop = flake.nixosConfigurations.fy-nix-desktop.config.home-manager.users.uvu1;
   profiles = {
-    darwin-personal = flake.darwinConfigurations.uvu1-mac.config.home-manager.users.uvu1;
-    darwin-work = flake.darwinConfigurations.work-mac.config.home-manager.users.user;
-    vm = host.home-manager.users.uvu1;
-    wsl = flake.nixosConfigurations.nixos-wsl.config.home-manager.users.uvu1;
+    fy-nix-desktop = desktop;
+    uvu1-mac = flake.darwinConfigurations.uvu1-mac.config.home-manager.users.uvu1;
+    work-mac = flake.darwinConfigurations.work-mac.config.home-manager.users.user;
+    home-dev = host.home-manager.users.uvu1;
+    nixos-wsl = flake.nixosConfigurations.nixos-wsl.config.home-manager.users.uvu1;
   };
-  personal = [ "darwin-personal" "vm" "wsl" ];
-  desktops = [ "darwin-personal" "wsl" ];
-  macs = [ "darwin-personal" "darwin-work" ];
+  personal = [ "fy-nix-desktop" "uvu1-mac" "home-dev" "nixos-wsl" ];
+  desktops = [ "fy-nix-desktop" "uvu1-mac" "nixos-wsl" ];
+  macs = [ "uvu1-mac" "work-mac" ];
   check = feature: expected: enabled:
     let
       actual = builtins.attrNames (lib.filterAttrs (_: enabled) profiles);
     in lib.assertMsg (actual == builtins.sort builtins.lessThan expected)
       "${feature}: expected ${builtins.toJSON expected}, got ${builtins.toJSON actual}";
 in
+assert lib.assertMsg (builtins.attrNames profiles == builtins.attrNames
+  (flake.nixosConfigurations // flake.darwinConfigurations))
+  "Update the profile matrix for every flake configuration";
+assert lib.all (name: builtins.hasAttr name desktop.systemd.user.services)
+  [ "spotify-start-volume" "wallpaper-engine" "obs-save-replay" ];
+assert desktop.systemd.user.timers ? wallpaper-engine;
+assert check "Slack autostart" [ "fy-nix-desktop" ] (c: c.xdg.configFile ? "autostart/slack.desktop");
+assert lib.all (name: builtins.hasAttr "kwin/scripts/${name}/contents/code/main.js" desktop.xdg.dataFile)
+  [ "login-layout" "obs-replay" "workshop-background" ];
+assert lib.all (name: builtins.hasAttr name desktop.xdg.configFile)
+  [ "autostart/login-layout.desktop" "autostart/obs-replay.desktop" "obs-studio/save-replay.lua" ];
 assert host.networking.hostName == "fy-dev";
 assert host.fileSystems."/".device == "/dev/disk/by-partlabel/disk-main-root";
 assert host.boot.loader.grub.devices == [ "/dev/sda" ];
@@ -40,9 +53,9 @@ assert check "Git identity" personal (c: c.programs.git.settings ? user.email);
 assert check "Git signing" personal (c: c.programs.git.settings.commit.gpgSign or false);
 assert check "1Password signer" desktops (c: c.programs.git.settings ? gpg.ssh.program);
 assert check "Takumi Guard" personal (c: c.home.activation ? takumiGuard);
-assert check "1Password service account" [ "vm" ] (c: c.dotfiles.onePassword.serviceAccount.enable or false);
+assert check "1Password service account" [ "home-dev" ] (c: c.dotfiles.onePassword.serviceAccount.enable or false);
 assert check "Herdr port forwarding" desktops (c: c.dotfiles.herdr.devPorts.enable);
-assert check "Herdr agent selection" [ "vm" ] (c: c.dotfiles.herdr.followInput.enable);
-assert check "Pi WezTerm keys" [ "vm" "wsl" ] (c: c.home.file ? ".pi/agent/keybindings.json");
+assert check "Herdr agent selection" [ "home-dev" ] (c: c.dotfiles.herdr.followInput.enable);
+assert check "Pi WezTerm keys" [ "home-dev" "nixos-wsl" ] (c: c.home.file ? ".pi/agent/keybindings.json");
 assert check "Lima CLI" macs (c: lib.any (p: lib.getName p == "lima") c.home.packages);
 true

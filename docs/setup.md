@@ -21,6 +21,7 @@ make test            # コマンドと現環境のユーザー設定を隔離テ
 | `darwin-work` | `work-mac` |
 | `wsl` | `nixos-wsl` |
 | `vm` | `home-dev`（NixOS + Home Manager） |
+| `fy-nix-desktop` | [`fy-nix-desktop`](fy-nix-desktop.md) |
 
 `scripts/profile check` は適用せずに選択先を表示します。Mac はアカウント、Linux は WSL のカーネル名または ホスト名 `fy-dev`（移行前は `home-dev`）で判定します。新規ファイルを Git flake に含めるには `git add -N <path>` などで登録します。
 
@@ -153,7 +154,7 @@ Windows 側に以前の `%USERPROFILE%/.wezterm.lua` がある場合は、移行
 
 ```sh
 nix flake check --no-build --all-systems
-nix eval --impure --file tests/check-profiles.nix  # 4環境の配布先を検証
+nix eval --impure --file tests/check-profiles.nix  # 全環境の配布先を検証
 nix build --no-link --dry-run '.#darwinConfigurations."uvu1-mac".config.home-manager.users.uvu1.home.path'
 scripts/profile check
 generation=$(nix build --no-link --print-out-paths '.#nixosConfigurations.nixos-wsl.config.home-manager.users.uvu1.home.activationPackage')
