@@ -6,6 +6,7 @@ in
   imports = [
     (import ../common/home.nix { isPersonal = true; })
     ../tools/git/signing.nix
+    ../tools/takumi-guard
     ../tools/wezterm
     ../tools/plasma
     ../tools/spark
