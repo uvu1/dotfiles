@@ -11,8 +11,8 @@ Host dev
   '';
 
   # WSL は旧 Windows 由来の生成済み config からも移行する。
-  # macOS は既存のホスト設定を優先し、末尾から共通設定を読み込む。
-  home.activation.unixSshConfig = lib.mkIf (wsl || pkgs.stdenv.isDarwin) (
+  # macOS と Linux デスクトップは既存のホスト設定を優先する。
+  home.activation.unixSshConfig =
     config.lib.dag.entryAfter [ "linkGeneration" ] ''
       if [[ -n "''${DRY_RUN_CMD:-}" ]]; then
         echo "Would configure Include ~/.ssh/config.shared in ~/.ssh/config"
@@ -71,6 +71,5 @@ Host dev
           trap - EXIT
         )
       fi
-    ''
-  );
+    '';
 }

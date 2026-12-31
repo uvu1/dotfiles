@@ -7,12 +7,14 @@ in
     (import ../common/home.nix { isPersonal = true; })
     ../tools/git/signing.nix
     ../tools/takumi-guard
+    ../tools/ssh
     ../tools/wezterm
     ../tools/plasma
     ../tools/spark
     ../tools/streamdeck
     ../tools/onepassword/kwallet.nix
   ];
+  dotfiles.herdr.devPorts.enable = true;
   programs.git.settings.gpg.ssh.program = "${osConfig.programs._1password-gui.package}/bin/op-ssh-sign";
   dotfiles.onePassword.systemCommand = "${osConfig.security.wrapperDir}/op";
   home.sessionVariables.BROWSER = lib.getExe zen;

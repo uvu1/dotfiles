@@ -10,7 +10,7 @@
 
 ## 開発 VM のポート転送
 
-- 個人 Mac と WSL だけ `dotfiles.herdr.devPorts.enable` を有効にする。`herdr --remote dev` と Saved Machine の SSH target が正確に `dev` の場合に動作する。通常の `ssh dev`、API 呼び出し、他ホストは対象外。WSL では Windows 側の localhost 転送が必要。
+- 個人 Mac、WSL、fy-nix-desktop で `dotfiles.herdr.devPorts.enable` を有効にする。`herdr --remote dev` と Saved Machine の SSH target が正確に `dev` の場合に動作する。通常の `ssh dev`、API 呼び出し、他ホストは対象外。WSL では Windows 側の localhost 転送が必要。
 - `forward-ports.patch` は UI の接続期間に合わせて `forward_ports.rs` の監視を開始する。専用 SSH 接続（Agent 転送なし、BatchMode）なので認証は別途必要。VM の `id`、`awk`、Linux x86_64 の `/proc/net/tcp{,6}` を使う。ログインユーザー所有の localhost / ワイルドカード待ち受けを約 1 秒ごとに同期する。初回接続直後やポートを開いた直後のコールバックは転送開始より早く到着することがある。
 - ローカルは `127.0.0.1` の同じ番号に限定し、使用中ならログに警告して再試行。DB や管理画面も含むため、除外する場合は対象の Home Manager 設定に `dotfiles.herdr.devPorts.exclude = [ 5432 6379 ];` を指定する。ローカルの他プロセスからもアクセス可能になる。切断時は専用接続ごと解除する。
 
