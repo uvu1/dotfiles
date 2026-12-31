@@ -1,11 +1,12 @@
-{ config, pkgs, ... }:
+{ config, inputs, linuxSystem, pkgs, ... }:
 let
+  displays = import ./displays.nix;
   sky = import ../../tools/plasma/sky-palette.nix;
   greeterConfig = (pkgs.formats.toml { }).generate "greeter.toml" {
     session.default = "plasma";
     user.default = "uvu1";
     keyboard.layout = "us";
-    output.name = "DP-2";
+    output.name = displays.secondary;
     clock = { time_format = "%H:%M"; date_format = "%A, %B %d"; };
     appearance = {
       scheme = "Synced";
@@ -22,7 +23,8 @@ let
   windowsEsp = "f6a366b7-65af-4a37-a5d6-92b82a59ba7b";
 in
 {
-  imports = [ ../../common/desktop.nix ./nvidia.nix ./uki.nix ];
+  imports = [ ../../common/desktop.nix ./nvidia.nix ./uki.nix ./plasma-compat.nix ];
+  home-manager.extraSpecialArgs = { inherit displays; };
   networking.hostName = "fy-nix-desktop";
   nixpkgs.config.allowUnfreePackages = [ "1password" "discord-canary" "obsidian" "slack" "spark-mail" "spotify" "zoom" "steam" "steam-unwrapped" ];
   i18n.extraLocales = [ "ja_JP.UTF-8/UTF-8" ];
@@ -33,6 +35,11 @@ in
   programs._1password-gui.enable = true;
   # The desktop app checks the effective group of the NixOS setgid op wrapper.
   programs._1password.enable = true;
+  # Keep the personal CLI pin when moving op from Home Manager to NixOS.
+  programs._1password.package = (import inputs.nixpkgs-unstable {
+    system = linuxSystem;
+    config.allowUnfreePackages = [ "1password-cli" ];
+  })._1password-cli;
   environment.etc."1password/custom_allowed_browsers" = {
     text = ''
       zen

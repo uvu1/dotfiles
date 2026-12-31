@@ -6,7 +6,7 @@ KDE 標準のパスワード認証と全画面のロックを維持。Home Manag
 
 `plasma-lock-wallpaper.service` はログイン時と Plasma・KWin の画面設定ファイル変更時に優先画面と壁紙を同期する。現在のアクティビティの最優先画面（lastScreen=0）のローカル静止画が対象。画像が見つからなければ前の設定を維持。動画・スライドショー・Noctalia だけで変更され Plasma に反映されない画像は対象外。
 
-`bash scripts/preview-lock-screen --preview` は **30秒のテスト表示**。実際にはロックされないので離席せず、パスワードを入力しない。適用後はメイン画面・左右の表示、キーボード入力先、復帰時の解除を実機で確認する。全画面を標準表示に戻す場合は `nix/tools/plasma/default.nix` のシェル用 `xdg.dataFile` 宣言を外し、再適用する。
+`bash scripts/preview-lock-screen --preview` は **30秒のテスト表示**。実際にはロックされないので離席せず、パスワードを入力しない。適用後はメイン画面・左右の表示、キーボード入力先、復帰時の解除を実機で確認する。全画面を標準表示に戻す場合は `nix/tools/plasma/lock-screen.nix` のシェル用 `xdg.dataFile` 宣言を外し、再適用する。
 
 ## Gravatar
 

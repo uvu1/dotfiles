@@ -1,12 +1,6 @@
 { config, pkgs, lib, ... }:
 let
   desktops = map toString (lib.range 1 9);
-  lockAssets = pkgs.writeShellScript "plasma-lock-assets" ''
-    export PATH=${lib.makeBinPath [ pkgs.systemd pkgs.curl pkgs.kdePackages.kconfig pkgs.kdePackages.libkscreen ]}
-    exec ${pkgs.python3.withPackages (p: [ p.pillow ])}/bin/python3 -I ${./lock-assets.py} "$@"
-  '';
-  session = [ "graphical-session.target" ];
-  wallpaperConfig = "${config.xdg.configHome}/plasma-org.kde.plasma.desktop-appletsrc";
   # Retain the Plasma trial's state without importing Noctalia 4's JSON.
   # Noctalia 5.8 lacks process labels.
   barShell = pkgs.noctalia.overrideAttrs (old: {
@@ -20,151 +14,8 @@ let
   '';
 in
 {
-  imports = [ ./sky.nix ];
+  imports = [ ./sky.nix ./lock-screen.nix ./noctalia.nix ];
   home.packages = [ noctalia ];
-  # KPackage loads the entire shell by directory; keep everything except the
-  # lock screen identical to the Plasma version used by this host.
-  xdg.dataFile."plasma/shells/org.kde.plasma.desktop".source =
-    pkgs.runCommand "plasma-primary-lock-screen" { } ''
-      cp -rL ${pkgs.kdePackages.plasma-desktop}/share/plasma/shells/org.kde.plasma.desktop "$out"
-      chmod -R u+w "$out"
-      ${pkgs.python3}/bin/python3 ${./lock-screen.py} "$out"
-    '';
-  systemd.user.services.plasma-lock-wallpaper = {
-    Unit = {
-      Description = "Follow the primary Plasma desktop wallpaper on the lock screen";
-      PartOf = session;
-      After = [ "plasma-plasmashell.service" ];
-    };
-    Service = { Type = "oneshot"; ExecStart = "${lockAssets} wallpaper"; };
-    Install.WantedBy = session;
-  };
-  systemd.user.paths.plasma-lock-wallpaper = {
-    Unit = { Description = "Watch Plasma desktop wallpaper changes"; PartOf = session; };
-    Path.PathChanged = [ wallpaperConfig "${config.xdg.configHome}/kwinoutputconfig.json" ];
-    Install.WantedBy = session;
-  };
-  systemd.user.services.plasma-gravatar = {
-    Unit = {
-      Description = "Refresh the local KDE avatar at graphical login";
-      PartOf = session;
-      ConditionPathExists = "${config.xdg.configHome}/gravatar/sha256";
-    };
-    Service = {
-      # Do not hold up the graphical session while waiting for the network.
-      Type = "exec";
-      ExecStart = "${lockAssets} avatar";
-      UMask = "0077";
-      RemainAfterExit = true;
-    };
-    Install.WantedBy = session;
-  };
-  # Let Plasma exit normally instead of killing the whole logind scope,
-  # which can prevent the display manager from showing the greeter again.
-  # An explicit actions list replaces all five defaults.
-  xdg.configFile."noctalia-plasma/noctalia/session.toml".text = ''
-    [[shell.session.actions]]
-    action = "lock"
-    shortcut = "1"
-
-    [[shell.session.actions]]
-    action = "logout"
-    shortcut = "2"
-    command = "${pkgs.systemd}/bin/busctl --user call org.kde.Shutdown /Shutdown org.kde.Shutdown logout"
-
-    [[shell.session.actions]]
-    action = "lock_and_suspend"
-    shortcut = "3"
-
-    [[shell.session.actions]]
-    action = "reboot"
-    shortcut = "4"
-
-    [[shell.session.actions]]
-    action = "shutdown"
-    shortcut = "5"
-    variant = "destructive"
-  '';
-
-  xdg.configFile."noctalia-plasma/noctalia/desktop.toml".text = ''
-    [shell]
-    font_family = "Inter"
-
-    [theme]
-    source = "custom"
-    custom_palette = "WezSky"
-    mode = "dark"
-
-    [bar.default]
-    enabled = true
-    position = "top"
-    background_opacity = 0.62
-    compositor_blur = true
-    thickness = 40
-    scale = 1.2
-    font_scale = 1.0
-    padding = 18
-    widget_spacing = 8
-    margin_ends = 100
-    start = ["launcher", "workspaces", "active_window"]
-    center = ["media"]
-    end = ["tray", "clipboard", "network", "volume", "notifications", "control-center", "clock"]
-
-    [widget.launcher]
-    custom_image = "${pkgs.nixos-icons}/share/icons/hicolor/scalable/apps/nix-snowflake.svg"
-    custom_image_colorize = false
-
-    [widget.workspaces]
-    style = "regular"
-    hide_when_empty = false
-    show_labels = false
-    show_icons = false
-    pill_scale = 0.65
-    active_pill_size = 1.0
-    inactive_pill_size = 1.0
-    focused_color = "primary"
-    occupied_color = "on_surface"
-    empty_color = "outline_variant"
-
-    [widget.active_window]
-    display = "icon_and_text"
-    show_empty_label = false
-    max_length = 128
-
-    [widget.media]
-    hide_when_no_media = false
-    hide_when_idle = false
-    hide_album_art = false
-    hide_artist = false
-    artist_first = false
-    title_scroll = "none"
-    max_length = 232
-
-    [widget.clock]
-    format = "{:%a, %b %-d  %H:%M}"
-
-    [widget.tray]
-    drawer = true
-    pinned = []
-    hidden = []
-
-    [widget.network]
-    show_label = false
-
-    [widget.volume]
-    show_label = false
-
-    [dock]
-    enabled = true
-    position = "bottom"
-    background_opacity = 0.62
-    compositor_blur = true
-    smart_auto_hide = true
-    reserve_space = false
-
-    [lockscreen]
-    enabled = false
-  '';
 
   # KWin starts Fcitx with a Wayland input-method socket, not as a second app.
   xdg.configFile."autostart/org.fcitx.Fcitx5.desktop".text = ''
@@ -180,35 +31,6 @@ in
     KPackageStructure = "KWin/Script";
   };
   xdg.dataFile."kwin/scripts/move-and-follow/contents/code/main.js".source = ./move-and-follow.js;
-  xdg.dataFile."kwin/scripts/workshop-background/metadata.json".text = builtins.toJSON {
-    KPlugin = { Id = "workshop-background"; Name = "Show Workshop background"; Version = "1.0"; };
-    X-Plasma-API = "javascript";
-    KPackageStructure = "KWin/Script";
-  };
-  xdg.dataFile."kwin/scripts/workshop-background/contents/code/main.js".text = ''
-    // Noctalia's full-output surface (layer 1) covers the engine (layer 0).
-    function syncBackground(removed) {
-      const windows = workspace.windowList().filter(w => w !== removed);
-      const playing = windows.some(w => w.resourceClass === 'linux-wallpaperengine'
-        && w.layer === 0 && w.output.name === 'DP-2');
-      for (const w of windows) {
-        if (w.resourceClass !== 'noctalia' || w.layer !== 1) continue;
-        const g = w.output.geometry;
-        if (w.width === g.width && w.height === g.height)
-          w.opacity = playing && w.output.name === 'DP-2' ? 0 : 1;
-      }
-    }
-    function watch(w) {
-      if (['noctalia', 'linux-wallpaperengine'].includes(w.resourceClass)) {
-        w.frameGeometryChanged.connect(() => syncBackground());
-        w.outputChanged.connect(() => syncBackground());
-      }
-    }
-    workspace.windowList().forEach(watch);
-    workspace.windowAdded.connect(w => { watch(w); syncBackground(); });
-    workspace.windowRemoved.connect(w => syncBackground(w));
-    syncBackground();
-  '';
   programs.plasma = {
     fonts = let ui = { family = "Inter"; pointSize = 10; }; in {
       general = ui;
@@ -261,7 +83,6 @@ in
       # ElectricNone: disable the pointer corner, not the Overview effect.
       "Effect-overview".BorderActivate = 9;
       Plugins."move-and-followEnabled" = true;
-      Plugins."workshop-backgroundEnabled" = true;
     };
     shortcuts = {
       kwin = {
