@@ -116,7 +116,7 @@ in
       '';
     };
   };
-  environment.systemPackages = with pkgs; [ sbctl efibootmgr tpm2-tools klassy whitesur-icon-theme ];
+  environment.systemPackages = with pkgs; [ sbctl efibootmgr tpm2-tools klassy whitesur-icon-theme glib ];
   fonts.packages = [ pkgs.inter ];
   fonts.fontconfig.defaultFonts.sansSerif = [ "Inter" "Noto Sans CJK JP" ];
   services.desktopManager.plasma6.enable = true;
