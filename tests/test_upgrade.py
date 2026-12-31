@@ -28,7 +28,7 @@ class UpgradeTest(unittest.TestCase):
             "scripts/upgrade",
             "flake.nix",
             "nix/tools/neovim/plugins.json",
-            "nix/tools/ai/agent-browser.nix",
+            "nix/tools/ai/agent-browser.json",
             "nix/tools/ai/ccstatusline-package.nix",
             "nix/tools/pi/package.json",
             "nix/tools/pi/packages.nix",
@@ -103,12 +103,18 @@ class UpgradeTest(unittest.TestCase):
                     "nix-darwin",
                     "nix-homebrew",
                     "disko",
+                    "plasma-manager",
+                    "nixos-wsl",
+                    "zen-browser",
                 ),
                 ("neovim-nightly-overlay",),
                 ("pi",),
                 ("herdr",),
             ],
         )
+        lock = json.loads((ROOT / "flake.lock").read_text())
+        updated = [name for call in self.calls if call[:3] == ("nix", "flake", "update") for name in call[3:]]
+        self.assertCountEqual(updated, lock["nodes"][lock["root"]]["inputs"].keys())
         self.assertIn("herdr/v9.8.7", Path("flake.nix").read_text())
         self.assertEqual(
             [call[-1].name for call in self.calls if call[:3] == ("git", "apply", "--check")],
@@ -129,7 +135,10 @@ class UpgradeTest(unittest.TestCase):
         self.assertTrue(any(call[:3] == ("nix", "build", "--no-link") for call in self.calls))
         for file in ("wakatime/default.nix", "ai/ccstatusline-package.nix"):
             self.assertIn(SHA512, (tools / file).read_text())
-        self.assertEqual((tools / "ai/agent-browser.nix").read_text().count(SHA256), 3)
+        browser = json.loads((tools / "ai/agent-browser.json").read_text())
+        self.assertEqual(browser["version"], "9.8.7")
+        self.assertEqual(browser["assets"], {"linux-x64": SHA256, "darwin-arm64": SHA256})
+        self.assertEqual(browser["sourceHash"], SHA256)
 
     def test_multiple_targets_check_once_before_brew(self):
         self.system.return_value = "Darwin"

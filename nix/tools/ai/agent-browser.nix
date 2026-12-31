@@ -1,30 +1,24 @@
 { lib, stdenvNoCC, fetchurl, fetchFromGitHub, autoPatchelfHook, makeWrapper, stdenv, which }:
 let
-  version = "0.41.1";
-  release = {
-    x86_64-linux = {
-      target = "linux-x64";
-      hash = "sha256-KokpW2Ld1JeYapqAtS4dvkwfa9aP/eZ+qugu7CIGr2E=";
-    };
-    aarch64-darwin = {
-      target = "darwin-arm64";
-      hash = "sha256-Y7Cpe4WlS0ybKHExivdBBMKbgKvVB7U6MDFohOBihUs=";
-    };
+  inherit (lib.importJSON ./agent-browser.json) version assets sourceHash;
+  target = {
+    x86_64-linux = "linux-x64";
+    aarch64-darwin = "darwin-arm64";
   }.${stdenv.hostPlatform.system};
   # The standalone executable looks for both skill directories next to bin/.
   skills = fetchFromGitHub {
     owner = "vercel-labs";
     repo = "agent-browser";
     tag = "v${version}";
-    hash = "sha256-/YPVYdRNhOkW09WF63xhSwELNzv/D1cOvQep5taIlVQ=";
+    hash = sourceHash;
   };
 in
 stdenvNoCC.mkDerivation {
   pname = "agent-browser";
   inherit version;
   src = fetchurl {
-    url = "https://github.com/vercel-labs/agent-browser/releases/download/v${version}/agent-browser-${release.target}";
-    inherit (release) hash;
+    url = "https://github.com/vercel-labs/agent-browser/releases/download/v${version}/agent-browser-${target}";
+    hash = assets.${target};
   };
   dontUnpack = true;
   dontStrip = true;

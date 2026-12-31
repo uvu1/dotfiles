@@ -4,7 +4,7 @@
 
 | 対象 | 更新内容 |
 | --- | --- |
-| `nix` | 安定版 nixpkgs、nixpkgs-unstable（Claude Code・Vibe・開発ツールを含む）、Nixvim、Home Manager、nix-darwin、nix-homebrew、disko のロック（リリース系列は維持） |
+| `nix` | 安定版 nixpkgs、nixpkgs-unstable（Claude Code・Vibe・開発ツールを含む）、Nixvim、Home Manager、nix-darwin、nix-homebrew、disko、plasma-manager、nixos-wsl、zen-browser のロック（リリース系列は維持） |
 | `nvim` | nightly、`plugins.json` の各ブランチ、Discord。cord.nvim は RPC サーバーと同じリリースのコミットを使い、両 OS のバイナリと WSL 用 npiperelay も更新 |
 | `pi` | stable、npm 拡張の直接依存とロック、`npmDepsHash`、pi-wakatime。拡張をビルドし、パッチと TypeBox 置換を検証 |
 | `herdr` | 最新の正式タグとロック。ロック先のソースに対し両パッチを `git apply --check` で検証 |

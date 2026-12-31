@@ -23,6 +23,9 @@ BASE_INPUTS = (
     "nix-darwin",
     "nix-homebrew",
     "disko",
+    "plasma-manager",
+    "nixos-wsl",
+    "zen-browser",
 )
 REGISTRY = "https://registry.npmjs.org"
 VERSION = r"[0-9]+\.[0-9]+\.[0-9]+"
@@ -220,13 +223,13 @@ def herdr():
 def ai():
     repo = "vercel-labs/agent-browser"
     version = release(repo)
-    browser = TOOLS / "ai/agent-browser.nix"
-    text = replace(browser.read_text(), rf'(?<=version = "){VERSION}', version)
-    for target in ("linux-x64", "darwin-arm64"):
-        digest = asset(repo, version, f"agent-browser-{target}")
-        text = replace(text, rf'(?<=target = "{target}";\n      hash = "){SHA256}', digest)
-    tree = source(repo, f"v{version}")
-    browser.write_text(replace(text, r'(?<=tag = "v\$\{version\}";\n    hash = ")' + SHA256, tree["hash"]))
+    browser = TOOLS / "ai/agent-browser.json"
+    pin = json.loads(browser.read_text())
+    pin["version"] = version
+    for target in pin["assets"]:
+        pin["assets"][target] = asset(repo, version, f"agent-browser-{target}")
+    pin["sourceHash"] = source(repo, f"v{version}")["hash"]
+    browser.write_text(json.dumps(pin, indent=2) + "\n")
     line = TOOLS / "ai/ccstatusline-package.nix"
     version, digest = npm_release("ccstatusline")
     text = replace(line.read_text(), rf'(?<=version = "){VERSION}', version)

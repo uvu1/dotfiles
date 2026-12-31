@@ -1,0 +1,8 @@
+{
+  "version": "0.41.1",
+  "assets": {
+    "linux-x64": "sha256-KokpW2Ld1JeYapqAtS4dvkwfa9aP/eZ+qugu7CIGr2E=",
+    "darwin-arm64": "sha256-Y7Cpe4WlS0ybKHExivdBBMKbgKvVB7U6MDFohOBihUs="
+  },
+  "sourceHash": "sha256-/YPVYdRNhOkW09WF63xhSwELNzv/D1cOvQep5taIlVQ="
+}
