@@ -21,7 +21,7 @@ for extension in pi-wakatime/index.ts pi-starship/index.ts herdr-agent-state.ts 
 done
 python3 "$repo/tests/test_pi_settings.py" "$files/.pi/agent"
 for client in .claude .agents; do
-  for skill in grill-me herdr; do
+  for skill in grill-me herdr review; do
     spec="$files/$client/skills/$skill/SKILL.md"
     rg -q "^name: $skill$" "$spec"
     rg -q '^description: .+' "$spec"
