@@ -26,6 +26,34 @@ in
     substitute ${pkgs.slack}/share/applications/slack.desktop "$out" \
       --replace-fail 'Exec=${pkgs.slack}/bin/slack' 'Exec=${pkgs.coreutils}/bin/env -u LD_LIBRARY_PATH ${pkgs.slack}/bin/slack'
   '';
+  # Set volume once per Spotify process, not on each track or playback change.
+  systemd.user.services.spotify-start-volume = {
+    Unit = {
+      Description = "Set Spotify volume to 25% on startup";
+      PartOf = [ "graphical-session.target" ];
+    };
+    Service = {
+      Restart = "on-failure";
+      ExecStart = toString (pkgs.writeShellScript "spotify-start-volume" ''
+        set -o pipefail
+        export LC_ALL=C
+        name=org.mpris.MediaPlayer2.spotify
+        path=/org/mpris/MediaPlayer2
+        ${pkgs.coreutils}/bin/stdbuf -oL ${lib.getExe' pkgs.glib "gdbus"} monitor \
+          --session --dest "$name" --object-path "$path" |
+        while IFS= read -r line; do
+          [[ $line == "The name $name is owned by :"* ]] || continue
+          owner=''${line##* }
+          for attempt in {1..10}; do
+            ${pkgs.systemd}/bin/busctl --user --timeout=1s set-property \
+              "$owner" "$path" org.mpris.MediaPlayer2.Player Volume d 0.25 && break
+            ${pkgs.coreutils}/bin/sleep 0.3
+          done
+        done
+      '');
+    };
+    Install.WantedBy = [ "graphical-session.target" ];
+  };
   systemd.user.services.wallpaper-engine = {
     Unit = {
       Description = "Workshop wallpaper on DP-2";
