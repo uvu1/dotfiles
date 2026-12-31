@@ -2,7 +2,7 @@ return {
   "vyfor/cord.nvim",
   tag = "v2.3.29",
   event = "UIEnter",
-  cond = not require("config.environment").remote and (vim.fn.has("mac") == 1 or vim.fn.has("wsl") == 1),
+  cond = not require("config.environment").remote and vim.fn.executable("cord") == 1,
   opts = function()
     local server = vim.fn.exepath("cord")
     if server == "" then

@@ -8,6 +8,7 @@ in
     ../tools/git/signing.nix
     ../tools/takumi-guard
     ../tools/ssh
+    ../tools/discord
     ../tools/wezterm
     ../tools/plasma
     ../tools/spark
