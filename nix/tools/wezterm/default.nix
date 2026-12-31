@@ -12,7 +12,8 @@ let
     initial_rows = 32;
     font_size = if wsl || linuxDesktop then 14 else 18;
     font = lib.generators.mkLuaInline ("wezterm.font_with_fallback(" + lib.generators.toLua {} [
-      { family = "JetBrains Mono"; weight = "Medium"; }
+      # The Mono variant shrinks wide icons such as Starship's NixOS logo.
+      { family = if linuxDesktop then "JetBrainsMono Nerd Font" else "JetBrains Mono"; weight = "Medium"; }
       (if linuxDesktop then { family = "Noto Sans CJK JP"; } else if wsl then { family = "Hiragino Maru Gothic ProN"; } else { family = "Hiragino Sans"; weight = "Medium"; })
     ] + ")");
     text_background_opacity = 0.9;
@@ -35,6 +36,8 @@ let
       then [ "wsl.exe" "--cd" "~" "--exec" "${config.home.homeDirectory}/.nix-profile/bin/zsh" "-il" ]
       else if linuxDesktop then [ "${pkgs.zsh}/bin/zsh" "-il" ]
       else [ "/bin/zsh" "-il" ];
+  } // lib.optionalAttrs linuxDesktop {
+    font_dirs = [ "${pkgs.nerd-fonts.jetbrains-mono}/share/fonts/truetype/NerdFonts/JetBrainsMono" ];
   } // (if wsl then { allow_win32_input_mode = false; } else if linuxDesktop then lib.optionalAttrs (config.home.sessionVariables ? LIBGL_ALWAYS_SOFTWARE) { front_end = "Software"; } else {
     send_composed_key_when_left_alt_is_pressed = false;
     native_macos_fullscreen_mode = true;
