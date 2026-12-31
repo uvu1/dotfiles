@@ -47,7 +47,7 @@ function M.spec()
   end
   local profile = vim.fn.expand("~/.config/dotfiles/mac-profile")
   if
-    vim.g.dotfiles_work_mac
+    vim.g.dotfiles_work
     or (vim.fn.filereadable(profile) == 1 and vim.fn.readfile(profile, "", 1)[1] == "macos-work")
   then
     spec[#spec + 1] = { "wakatime/vim-wakatime", enabled = false }

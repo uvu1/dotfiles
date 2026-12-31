@@ -70,7 +70,7 @@ in
       dotfiles_ts_languages = languages;
       dotfiles_nixvim = true;
       nvim_surround_no_visual_mappings = true; # Visual S belongs to Flash.
-      dotfiles_work_mac = !isPersonal;
+      dotfiles_work = !isPersonal;
       mapleader = " ";
       maplocalleader = " ";
       loaded_python3_provider = 0;
