@@ -13,7 +13,7 @@
     (_: prev: prev.lib.optionalAttrs (prev.stdenv.hostPlatform.system == linuxSystem) {
       inherit (inputs.nixpkgs-unstable.legacyPackages.${linuxSystem})
         # pinentry-qt links KDE GuiAddons and must match its Qt ABI.
-        kdePackages klassy noctalia noctalia-greeter pinentry-qt whitesur-icon-theme;
+        haruna kdePackages klassy noctalia noctalia-greeter pinentry-qt whitesur-icon-theme;
       # Keep Fcitx and its GTK input module on the system GLib ABI.
       inherit (inputs.nixpkgs.legacyPackages.${linuxSystem}) libsForQt5 qt6 qt6Packages fcitx5-mozc;
     })

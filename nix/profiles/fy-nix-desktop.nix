@@ -35,7 +35,9 @@ in
     firefox-devedition
     wezterm
     discordCanary
+    haruna
     kdePackages.kleopatra
+    mpv
     obsidian
     zoom-us
     tailscale
