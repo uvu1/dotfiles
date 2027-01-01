@@ -331,8 +331,16 @@ export function shellRule(state, analysis) {
     result |= commandRule(state, cmd);
   }
   for (const redirect of analysis.redirects) {
+    const { operator, target, targetDynamic, fileDescriptor, variableName } = redirect;
+    // Only skip the redirect's own review, never the command or other redirects.
+    if (!targetDynamic && !variableName && (fileDescriptor == null || fileDescriptor <= 2)) {
+      if (target === '/dev/null' && ['<', '>', '>>', '>|', '&>', '&>>'].includes(operator)) continue;
+      if (['>&', '<&'].includes(operator) && /^[012-]$/.test(target ?? '')) continue;
+    }
     result |= LUNA;
-    if (redirect.targetDynamic || !redirect.target) continue;
+    // Here-doc delimiters, here-strings and descriptor numbers aren't file paths.
+    if (targetDynamic || !target || redirect.heredoc || operator === '<<<') continue;
+    if (['>&', '<&'].includes(operator) && /^(?:\d+-?|-)$/.test(target)) continue;
     result |= fileRule(
       state,
       redirect.target,

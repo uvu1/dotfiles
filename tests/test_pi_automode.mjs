@@ -128,6 +128,11 @@ assert(children.resolveRequiredChildExtensions('test').some((e) => e.requireForA
 for (const command of [
   'pwd',
   'git status --short && git diff --stat',
+  'git status --short 2>/dev/null',
+  'pwd >/dev/null 2>&1',
+  'pwd 1>&2',
+  'pwd 2>&-',
+  'pwd </dev/null',
   'git add ok',
   'git commit -m test',
   'gh pr view 10',
@@ -141,6 +146,8 @@ for (const command of [
   'cat .env',
   'cat alias',
   'git push && make apply',
+  'sudo ls 2>/dev/null',
+  'pwd 2>/dev/null >.env',
   'git reset --hard',
   'git clean -fd',
   'git push --force',
@@ -151,6 +158,9 @@ for (const command of [
 }
 for (const command of [
   'git push --force-with-lease',
+  'git push 2>/dev/null',
+  'pwd >outside/log 2>&1',
+  'pwd 2>/dev/null >package.json',
   'git push',
   'gh pr edit',
   'rm -r dist',
@@ -159,7 +169,7 @@ for (const command of [
 ]) {
   await blocked('bash', { command }, ask);
 }
-for (const command of ['npm ci', 'git status && npm test', 'echo hello'])
+for (const command of ['npm ci', 'git status && npm test', 'echo hello', 'ls 2>/dev/null', 'pwd >log 2>&1', 'pwd 2>&3'])
   await blocked('bash', { command }, luna);
 await allow('edit', { path: 'ok' });
 await blocked('write', { path: 'ok' }, luna);
