@@ -6,7 +6,13 @@
 
 Pi の既定モデル・思考レベル・テレメトリと拡張一覧は activation で `~/.pi/agent/settings.json` にマージします。独自の設定と追加パッケージは保持します。`nix/tools/pi/extensions/` はフッター・`/fast`・Herdr・プロバイダー別プロンプト、`package.json` は npm 拡張の管理元です。Pi の `/login`、Spotify と Vibe の認証は端末ごとに行います。既存の同名拡張は `~/.pi/agent/extensions/` の外に退避してから初回適用してください。
 
-Pi と npm 拡張は `make upgrade pi` で更新します。依存を手動で変更する場合は `nix/tools/pi/` で `package.json` を編集し、`npm install --package-lock-only --legacy-peer-deps --ignore-scripts` を実行します。ロックの取得 URL は公開 npm レジストリに揃え、`packages.nix` の `npmDepsHash` を更新します。`pi-subs-usage` の週次残量表示と `pi-scheduler` の TypeBox 対応も更新時に確認します。
+Pi と npm 拡張は `make upgrade pi` で更新します。依存を手動で変更する場合は `nix/tools/pi/` で `package.json` を編集し、`npm install --package-lock-only --legacy-peer-deps --ignore-scripts` を実行します。ロックの取得 URL は公開 npm レジストリに揃え、`packages.nix` の `npmDepsHash` を更新します。更新時には `pi-subs-usage` の週次残量表示、FreeHand・LSP のパッチ、Auto Mode の API 互換性を確認します。拡張パッケージのビルド時に `tests/test_pi_automode.mjs` が隔離した HOME で Pi のローダーと承認フックを検証します。
+
+FreeHand は既定で有効です。`/freehand off` で通常のプロンプトに戻せます。履歴を整理してもプロジェクト指示は保持され、ツールの公開状態は Pi と各拡張が管理します。`lsp_enable` または対応ファイルの編集で LSP・AST を有効化します。
+
+Auto Mode は `nix/tools/pi/automode/` で管理し、上流のコマンド解析・決定的な拒否・分類器を使います。上流の切替コマンドとローカルの許可設定は使いません。分類には FreeHand の編集前の Pi 履歴（分類器の長さ制限あり）と `openai-codex/gpt-6-luna` を使います。明示許可以外は分類し、要確認ならその前に人間の承認も必要です。分類不能時の代替承認は対話時のみです。子にも必須拡張として登録し、非対話では承認を要求する操作を拒否します。実環境への反映は本人が行ってください。
+
+これは OS サンドボックスではありません。任意のプログラム・Git フック・言語サーバー内部の副作用、別プロセスによるファイル変更、ツール呼び出しを経由しない操作は完全には制御できません。信頼できないコードは隔離環境で扱ってください。
 
 共通スキルは `nix/tools/ai/skills/common/` から Pi 用の `~/.agents/skills/` と Claude Code 用の `~/.claude/skills/` に配布します。
 
