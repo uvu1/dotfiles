@@ -18,6 +18,7 @@ in pkgs.buildNpmPackage {
     runHook preInstall
     patch -d node_modules/pi-subs-usage -p1 < ${./subs-usage.patch}
     patch -d node_modules/pi-freehand -p1 < ${./freehand.patch}
+    patch -d node_modules/pi-lsp-extension -p1 < ${./lsp.patch}
     # Use upstream's parser, hard denials and classifier, not its configurable fast paths.
     guard=node_modules/@czottmann/pi-automode/extensions
     cp ${./automode}/* "$guard/"

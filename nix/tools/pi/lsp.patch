@@ -1,0 +1,78 @@
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -3807,6 +3807,7 @@
+ // src/tree-sitter/search-engine.ts
+ import { resolve as resolve5 } from "node:path";
+ import { readdir as readdir3, readFile as readFile10, stat as stat2 } from "node:fs/promises";
++import { sensitivePath, checkRewrite } from '../../@czottmann/pi-automode/extensions/policy.mjs';
+ async function searchFiles(pattern, rootDir, treeSitter, options = {}) {
+   const searchRoot = options.path ? resolve5(rootDir, options.path) : rootDir;
+   const maxResults = options.maxResults ?? 50;
+@@ -3821,6 +3822,7 @@
+   for (const file of files) {
+     if (matches.length >= maxResults) break;
+     try {
++      if (sensitivePath(file)) continue;
+       const content = await readFile10(file, "utf-8");
+       const tree = await treeSitter.parseWithLanguage(file, content, pattern.languageId);
+       if (!tree) continue;
+@@ -4155,7 +4157,7 @@
+     label: "Code Rewrite",
+     description: "Transform code matching a structural pattern into a replacement. Use $NAME to capture and reuse single nodes, $$$NAME for sequences. Defaults to dry-run mode (preview only). Set dry_run=false to apply changes. For symbol renames, prefer lsp_rename instead (semantically correct).",
+     parameters: RewriteParams,
+-    async execute(_toolCallId, params) {
++    async execute(_toolCallId, params, signal, onUpdate, ctx) {
+       const rootDir = getRootDir();
+       const { pattern: patternStr, replacement, language, path, dry_run } = params;
+       const isDryRun = dry_run !== false;
+@@ -4223,6 +4225,7 @@
+           details: { matchCount: matches.length, filesModified: uniqueFiles.size, dryRun: true }
+         };
+       }
++      await checkRewrite(ctx, rootDir, [...new Set(matches.map(m => m.file))], params);
+       const result = await applyRewrites(matches, replacement);
+       if (fileChangeCallback && result.filesModified > 0) {
+         const modifiedFiles = new Set(result.changes.map((c) => c.file));
+@@ -4670,7 +4673,21 @@
+   const managerProxy = lazy(getManager);
+   const treeSitterProxy = lazy(getTreeSitter);
+   const workspaceIndexProxy = lazy(getWorkspaceIndex);
+-  pi.registerTool(createDiagnosticsTool(managerProxy, treeSitterProxy));
++  const tools = ['lsp_diagnostics', 'lsp_hover', 'lsp_definition', 'lsp_references', 'lsp_symbols', 'lsp_rename', 'lsp_code_actions', 'lsp_completions', 'code_overview', 'ast_search', 'code_rewrite'];
++  function enable() {
++    pi.setActiveTools([...new Set([...pi.getActiveTools(), ...tools])]);
++  }
++  pi.on('session_start', () => pi.setActiveTools([...new Set([...pi.getActiveTools().filter(t => !tools.includes(t)), 'lsp_enable'])]));
++  pi.registerTool({
++    name: 'lsp_enable', label: 'Enable LSP and AST', parameters: Type.Object({}),
++    description: 'Enable LSP and AST tools before non-trivial changes. Inspect symbols, references and diagnostics instead of repeated build-and-fix cycles.',
++    async execute() {
++      enable();
++      return { content: [{ type: 'text', text: 'LSP and AST tools available on the next request.' }], details: {} };
++    }
++  });
++  const diagnosticsTool = createDiagnosticsTool(managerProxy, treeSitterProxy);
++  pi.registerTool(diagnosticsTool);
+   pi.registerTool(createHoverTool(managerProxy, treeSitterProxy));
+   pi.registerTool(createDefinitionTool(managerProxy, treeSitterProxy, workspaceIndexProxy));
+   pi.registerTool(createReferencesTool(managerProxy, treeSitterProxy));
+@@ -4714,11 +4731,17 @@
+       if (!path) return;
+       const languageId = manager.getLanguageId(path);
+       if (!languageId) return;
++      enable();
+       const inject = projectConfig?.autoInjectDiagnostics;
+       if (inject === false) return;
+       if (Array.isArray(inject) && !inject.includes(languageId)) return;
+-      const client = manager.getRunningClient(languageId);
+-      if (!client) return;
++      const client = await manager.getClientForFile(path).catch(() => null);
++      if (!client) {
++        const result = await diagnosticsTool.execute(event.toolCallId, { path });
++        if (result.details?.count > 0) return { content: [...event.content, ...result.content] };
++        return;
++      }
++      await getFileSync().handleFileWrite(path);
+       await new Promise((r) => setTimeout(r, DIAGNOSTIC_SETTLE_DELAY_MS));
+       const uri = manager.getFileUri(path);
+       const diagnostics = client.getDiagnostics(uri);

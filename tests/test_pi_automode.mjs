@@ -17,9 +17,17 @@ writeFileSync(join(cwd, 'ok'), 'fixture');
 writeFileSync(join(cwd, '.env'), 'fixture');
 symlinkSync('.env', join(cwd, 'alias'));
 symlinkSync(process.env.HOME, join(cwd, 'outside'));
-const { errors, extensions, runtime } = await loadExtensions([guardFile, join(modules, 'pi-freehand/extensions/index.ts')], cwd);
+const { errors, extensions, runtime } = await loadExtensions(
+  [
+    guardFile,
+    join(modules, 'pi-lsp-extension/dist/index.js'),
+    join(modules, 'pi-freehand/extensions/index.ts'),
+  ],
+  cwd,
+);
 assert.deepEqual(errors, []);
-const [guard, freehand] = extensions;
+const [guard, lsp, freehand] = extensions;
+assert(lsp.tools.has('lsp_enable'));
 const entries = [];
 const prompts = [];
 const ctx = {
@@ -39,14 +47,17 @@ const ctx = {
     },
   },
 };
-let active = ['bash', 'edit', 'web_enable'];
+let active = ['bash', 'edit', 'web_enable', ...lsp.tools.keys()];
 runtime.getActiveTools = () => active;
 runtime.setActiveTools = (tools) => {
   active = tools;
 };
 ctx.isProjectTrusted = () => false;
 ctx.sessionManager.buildSessionProjection = () => ({ messages: [] });
+await lsp.handlers.get('session_start').at(-1)({}, ctx);
+assert(!active.includes('lsp_diagnostics'));
 await freehand.handlers.get('session_start')[0]({ reason: 'startup' }, ctx);
+await lsp.tools.get('lsp_enable').definition.execute();
 const start = () =>
   freehand.handlers.get('before_agent_start')[0](
     {
@@ -62,7 +73,7 @@ for (let i = 0; i < 2; i++) {
   assert.doesNotMatch(systemPrompt, /persistent fixture|Tool: bash/);
   const { messages } = await freehand.handlers.get('context')[0]({ messages: [] }, ctx);
   assert.match(messages[0].content, /persistent fixture/);
-  assert(active.includes('web_enable'));
+  assert(active.includes('lsp_diagnostics') && active.includes('web_enable'));
 }
 await freehand.handlers.get('session_shutdown')[0]({}, ctx);
 const call = (toolName, input) => guard.handlers.get('tool_call')[0]({ toolName, input }, ctx);
