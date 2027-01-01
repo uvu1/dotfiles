@@ -18,7 +18,22 @@ async function prompt(cwd: string) {
   return stdout.trimEnd();
 }
 
+type Metrics = {
+  contextEstimate: number | null;
+  lastContextTokens: number;
+  contextWindow: number | null;
+  turn: number;
+  costUsd: number;
+};
+
+function tokens(n: number) {
+  if (n >= 1_000_000) return `${+(n / 1_000_000).toFixed(2)}M`;
+  return n >= 1000 ? `${Math.round(n / 1000)}k` : String(n);
+}
+
 export default function (pi: ExtensionAPI) {
+  let metrics: Metrics | null = null;
+  pi.events.on("freehand:metrics", value => { metrics = value as Metrics | null; });
   let refresh = () => {};
   let fast = false;
   pi.registerCommand("fast", {
@@ -69,18 +84,27 @@ export default function (pi: ExtensionAPI) {
           const room = width - visibleWidth(right) - 1;
           const lines = [room > 0 && left ? truncateToWidth(left, room) + " " + right : truncateToWidth(right, width)];
           const statuses = new Map(data.getExtensionStatuses());
-          const lsp = statuses.get("lsp") ?? "";
-          const style = lsp.match(/^(?:\x1b\[[0-9;:]*m)+/)?.[0] ?? "";
-          const styled = (text: string) => style && text ? style + text + "\x1b[0m" : text;
-          const usage = styled(statuses.get("pi-subs-usage") ?? "");
-          const used = ctx.getContextUsage()?.percent;
-          const remaining = used == null ? "?" : `${Math.max(0, Math.round(100 - used))}%`;
-          const context = styled(`context left ${remaining}`);
+          const usage = statuses.get("pi-subs-usage") ?? "";
+          // Keep FreeHand's original gradient, not its duplicate metric segments.
+          const freehand = statuses.get("freehand") ?? "";
           statuses.delete("pi-subs-usage");
           statuses.delete("lsp");
-          const available = Math.max(0, width - visibleWidth(context) - 3);
-          const lspWidth = usage ? Math.max(0, available - visibleWidth(usage) - 3) : available;
-          const summary = [truncateToWidth(lsp, lspWidth), truncateToWidth(usage, available), context].filter(Boolean).join(" | ");
+          statuses.delete("freehand");
+          const native = ctx.getContextUsage();
+          const count = metrics?.contextEstimate ?? (metrics?.lastContextTokens || native?.tokens);
+          const capacity = metrics?.contextWindow ?? native?.contextWindow;
+          const turn = metrics ? `Turn ${metrics.turn}` : "";
+          const cost = metrics ? `Cost $${metrics.costUsd.toFixed(2)}` : "";
+          const row = (value: string, quota = usage) => [freehand, quota, value, turn, cost].filter(Boolean).join(" | ");
+          const candidates: string[] = [];
+          const label = `${metrics?.contextEstimate != null ? "~" : ""}${count == null ? "?" : tokens(count)}/${capacity ? tokens(capacity) : "?"}`;
+          if (count != null && capacity) {
+            const filled = Math.max(0, Math.min(8, Math.round(count / capacity * 8)));
+            const bar = theme.fg(filled >= 7 ? "warning" : "accent", "█".repeat(filled)) + theme.fg("dim", "░".repeat(8 - filled));
+            candidates.push(row(`${bar} ${label}`));
+          }
+          candidates.push(row(label), row(label, usage.split(" reset on ")[0]));
+          const summary = candidates.find(text => visibleWidth(text) <= width) ?? row(label, usage.match(/[<>]?[\d.]+%/)?.[0] ?? usage);
           for (const text of [summary, ...statuses.values()]) {
             if (text) lines.push(truncateToWidth(text.replace(/[\r\n]+/g, " "), width));
           }

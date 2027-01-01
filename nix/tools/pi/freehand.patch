@@ -20,7 +20,13 @@
 -	let toolsBeforeFreehand: string[] | undefined;
 @@ -214 +209,0 @@
 -	let startupHandle: ReturnType<typeof setImmediate> | undefined;
-@@ -230,16 +225 @@
+@@ -228 +223,4 @@
+-	const refreshChrome = (ctx: ExtensionContext, forceInstall = false) => chrome.sync(ctx, getFooterState, forceInstall);
++	const refreshChrome = (ctx: ExtensionContext, forceInstall = false) => {
++		pi.events.emit("freehand:metrics", enabled && manager ? { ...manager.meta } : null);
++		chrome.sync(ctx, getFooterState, forceInstall);
++	};
+@@ -230,16 +228 @@
 -	function getTargetTools(): string[] {
 -		const known = new Set(pi.getAllTools().map((t) => t.name));
 -		const shell = known.has("bash") ? "bash" : known.has("powershell") ? "powershell" : "bash";
@@ -85,3 +91,8 @@
 @@ -628 +594 @@
 -							tools: getTargetTools(),
 +							tools: pi.getActiveTools(),
+--- a/extensions/ui.ts
++++ b/extensions/ui.ts
+@@ -302 +302 @@
+-		if (!m) {
++		if (!m || ctx.mode === "tui") {

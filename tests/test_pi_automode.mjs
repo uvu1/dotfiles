@@ -17,16 +17,20 @@ writeFileSync(join(cwd, 'ok'), 'fixture');
 writeFileSync(join(cwd, '.env'), 'fixture');
 symlinkSync('.env', join(cwd, 'alias'));
 symlinkSync(process.env.HOME, join(cwd, 'outside'));
+const { createEventBus } = await import(pathToFileURL(join(pi, 'dist/core/event-bus.js')));
+const bus = createEventBus();
 const { errors, extensions, runtime } = await loadExtensions(
   [
     guardFile,
     join(modules, 'pi-lsp-extension/dist/index.js'),
     join(modules, 'pi-freehand/extensions/index.ts'),
+    process.argv[4],
   ],
   cwd,
+  bus,
 );
 assert.deepEqual(errors, []);
-const [guard, lsp, freehand] = extensions;
+const [guard, lsp, freehand, starship] = extensions;
 assert(lsp.tools.has('lsp_enable'));
 const entries = [];
 const prompts = [];
@@ -75,6 +79,26 @@ for (let i = 0; i < 2; i++) {
   assert.match(messages[0].content, /persistent fixture/);
   assert(active.includes('lsp_diagnostics') && active.includes('web_enable'));
 }
+let footer;
+runtime.getThinkingLevel = () => 'low';
+const statuses = new Map([['lsp', 'LSP: ts'], ['pi-subs-usage', '80% remaining reset on 2027-01-06'], ['freehand', '✎ Freehand']]);
+ctx.ui.setFooter = factory => {
+  footer = factory({ requestRender() {} }, { fg: (_, text) => text }, {
+    onBranchChange: () => () => {}, getExtensionStatuses: () => statuses,
+  });
+};
+ctx.getContextUsage = () => ({ percent: 10, contextWindow: 272000 });
+await starship.handlers.get('session_start')[0]({}, ctx);
+try {
+  assert.equal(footer.render(120).length, 2);
+  bus.emit('freehand:metrics', { contextEstimate: 182000, contextWindow: 272000, turn: 17, costUsd: 2.66, inputTokens: 3020000, transcriptEdits: 2 });
+  assert.equal(footer.render(120)[1], '✎ Freehand | 80% remaining reset on 2027-01-06 | █████░░░ ~182k/272k | Turn 17 | Cost $2.66');
+  assert.match(footer.render(60)[1], /~182k\/272k \| Turn 17 \| Cost \$2.66/);
+  assert.doesNotMatch(footer.render(40)[1], /left|total|edits/);
+  bus.emit('freehand:metrics', null);
+  statuses.delete('freehand');
+  assert.equal(footer.render(80)[1], '80% remaining reset on 2027-01-06 | ?/272k');
+} finally { footer.dispose(); }
 await freehand.handlers.get('session_shutdown')[0]({}, ctx);
 const call = (toolName, input) => guard.handlers.get('tool_call')[0]({ toolName, input }, ctx);
 const allow = async (name, input) => assert.equal(await call(name, input), undefined, JSON.stringify(input));

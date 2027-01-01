@@ -46,7 +46,7 @@
 +  const week = snapshot.windows.find(w => w.label === "7d");
 +  if (!week) return "";
 +  const remaining = Math.max(0, 100 - week.usedPercent);
-+  const usage = `7d ${formatPercent(remaining)} remaining`;
++  const usage = `${formatPercent(remaining)} remaining`;
 +  if (week.resetsAt === undefined) return usage;
 +  const date = new Date(week.resetsAt).toLocaleDateString("sv-SE");
 +  return usage + " reset on " + date;

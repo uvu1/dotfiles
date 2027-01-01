@@ -56,7 +56,7 @@ in pkgs.buildNpmPackage {
   installCheckPhase = ''
     export HOME=$(mktemp -d)
     node ${../../../tests/test_pi_automode.mjs} \
-      ${host} "$out/node_modules"
+      ${host} "$out/node_modules" ${./extensions/pi-starship}/index.ts
     PATH=${pkgs.lib.makeBinPath [ unstable.ripgrep unstable.fd ]}:$PATH \
       node ${../../../tests/test_pi_search.mjs} ${host} "$out/node_modules"
   '';
