@@ -1,6 +1,6 @@
 { config, inputs, lib, pkgs, unstable, ... }:
 let
-  packages = import ./packages.nix { inherit pkgs; };
+  packages = import ./packages.nix { inherit pkgs unstable pi; };
   manifest = lib.importJSON ./package.json;
   system = pkgs.stdenv.hostPlatform.system;
   pi = inputs.pi.packages.${system}.default;
@@ -9,6 +9,7 @@ let
     defaultModel = "gpt-6.3-astra";
     defaultThinkingLevel = "low";
     enableInstallTelemetry = false;
+    defaultTools = [ "read" "grep" "find" "ls" "edit" "write" "bash" ];
     packages = map (name: "./nix-packages/${name}") (builtins.attrNames manifest.dependencies);
   };
 in {

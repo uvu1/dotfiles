@@ -8,16 +8,16 @@ from pathlib import Path
 
 def package_name(source):
     if source.startswith('npm:'):
-        return source[4:].split('@', 1)[0]
+        return source[4:].split('@', 1)[0] if not source.startswith('npm:@') else '@' + source[5:].split('@', 1)[0]
     if source.startswith('./nix-packages/') or ('/mise/installs/npm-' in source and '/node_modules/' in source):
-        return Path(source).name
+        return source.removeprefix('./nix-packages/').split('/node_modules/')[-1]
     if source.endswith('/local/pi-subs-usage-0.2.2'):
         return 'pi-subs-usage'
     return None
 
 
 def merge(settings, defaults):
-    paths = {Path(path).name: path for path in defaults['packages']}
+    paths = {package_name(path): path for path in defaults['packages']}
     managed = paths.copy()
     local = []
     for entry in settings.get('packages', []):
@@ -27,7 +27,7 @@ def merge(settings, defaults):
             # Drop obsolete Nix entries, not unrelated local packages.
             if not source.startswith('./nix-packages/'):
                 local.append(entry)
-        elif isinstance(entry, dict):
+        elif isinstance(entry, dict) and name != '@czottmann/pi-automode':
             # Keep local resource filters when replacing the package source.
             managed[name] = {**entry, 'source': paths[name]}
     return {**settings, **defaults, 'packages': [*managed.values(), *local]}

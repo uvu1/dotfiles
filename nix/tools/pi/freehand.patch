@@ -1,0 +1,87 @@
+--- a/extensions/index.ts
++++ b/extensions/index.ts
+@@ -39 +38,0 @@
+-const FALLBACK_STANDARD_TOOLS = ["read", "bash", "edit", "write"];
+@@ -56 +54,0 @@
+-	toolsBeforeFreehand?: string[];
+@@ -69 +67 @@
+-	bashTimeoutSeconds: 120,
++	bashTimeoutSeconds: 0,
+@@ -71,2 +69,2 @@
+-	autoCompaction: "off",
+-	showBar: true,
++	autoCompaction: "overflow",
++	showBar: false,
+@@ -157,2 +155 @@
+-	const tools = options.tools.length > 0 ? options.tools : ["bash"];
+-	const toolLine = tools.length === 1 ? `Tool: ${tools[0]}.` : `Tools: ${tools.join(", ")}.`;
++	const toolLine = "Auto Mode checks tool calls. Discover skills under ~/.agents/skills, ~/.pi/agent/skills, ~/.pi/agent/nix-packages/*/skills and project .agents/skills or .pi/skills; read relevant SKILL.md files.";
+@@ -212 +208,0 @@
+-	let toolsBeforeFreehand: string[] | undefined;
+@@ -214 +209,0 @@
+-	let startupHandle: ReturnType<typeof setImmediate> | undefined;
+@@ -230,16 +225 @@
+-	function getTargetTools(): string[] {
+-		const known = new Set(pi.getAllTools().map((t) => t.name));
+-		const shell = known.has("bash") ? "bash" : known.has("powershell") ? "powershell" : "bash";
+-		return [shell, ...settings.extraTools.filter((n) => n !== shell && known.has(n))];
+-	}
+-
+-	function enforceTools(): string[] {
+-		const target = getTargetTools();
+-		const current = pi.getActiveTools();
+-		if (current.length !== target.length || !target.every((t, i) => current[i] === t)) {
+-			const backup = new Set([...(toolsBeforeFreehand ?? []), ...current, ...target]);
+-			if (backup.size > 0) toolsBeforeFreehand = Array.from(backup);
+-			pi.setActiveTools(target);
+-		}
+-		return target;
+-	}
++	let projectContext = "";
+@@ -269 +248,0 @@
+-			toolsBeforeFreehand,
+@@ -274 +252,0 @@
+-		if (toolsBeforeFreehand === undefined) toolsBeforeFreehand = pi.getActiveTools();
+@@ -277 +254,0 @@
+-		enforceTools();
+@@ -285,2 +262 @@
+-		pi.setActiveTools(toolsBeforeFreehand?.length ? toolsBeforeFreehand : FALLBACK_STANDARD_TOOLS);
+-		toolsBeforeFreehand = undefined;
++		projectContext = "";
+@@ -304 +279,0 @@
+-		toolsBeforeFreehand = persisted.toolsBeforeFreehand;
+@@ -329 +304 @@
+-		toolsBeforeFreehand = undefined;
++		projectContext = "";
+@@ -343,7 +317,0 @@
+-			startupHandle = setImmediate(() => {
+-				startupHandle = undefined;
+-				if (enabled) {
+-					enforceTools();
+-					refreshChrome(ctx, true);
+-				}
+-			});
+@@ -357,4 +324,0 @@
+-		if (startupHandle !== undefined) {
+-			clearImmediate(startupHandle);
+-			startupHandle = undefined;
+-		}
+@@ -417,0 +382,2 @@
++		projectContext = (event.systemPromptOptions.contextFiles ?? [])
++			.map(f => `## ${f.path}\n\n${f.content.trim()}`).join("\n\n");
+@@ -421 +387 @@
+-				tools: enforceTools(),
++				tools: pi.getActiveTools(),
+@@ -424,3 +390 @@
+-				projectContextFiles: settings.includeProjectContext
+-					? event.systemPromptOptions.contextFiles?.map((f) => ({ path: f.path, content: f.content }))
+-					: undefined,
++
+@@ -440 +404,3 @@
+-		return { messages: m.getActiveMessages(ctx.model) };
++		const messages = [...m.getActiveMessages(ctx.model)];
++		if (projectContext) messages.unshift({ role: "user", content: `Project instructions:\n${projectContext}`, timestamp: 0 });
++		return { messages };
+@@ -628 +594 @@
+-							tools: getTargetTools(),
++							tools: pi.getActiveTools(),

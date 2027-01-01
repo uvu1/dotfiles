@@ -188,7 +188,7 @@ def pi():
         (directory / package.name).write_bytes(package.read_bytes())
         (directory / lock.name).write_bytes(lock.read_bytes())
         nix.write_text(text)
-    # Evaluation alone won't catch failed patches or a stale TypeBox substitution.
+    # Exercise the patches and the packaged extension hooks against the pinned Pi.
     run(
         "nix",
         "build",
@@ -196,8 +196,14 @@ def pi():
         "--impure",
         "--expr",
         """
-      let pkgs = (builtins.getFlake (toString ./.)).inputs.nixpkgs.legacyPackages.${builtins.currentSystem};
-      in import ./nix/tools/pi/packages.nix { inherit pkgs; }""",
+      let
+        inputs = (builtins.getFlake (toString ./.)).inputs;
+        system = builtins.currentSystem;
+      in import ./nix/tools/pi/packages.nix {
+        pkgs = inputs.nixpkgs.legacyPackages.${system};
+        unstable = inputs.nixpkgs-unstable.legacyPackages.${system};
+        pi = inputs.pi.packages.${system}.default;
+      }""",
     )
     wakatime()
 
