@@ -42,6 +42,7 @@ in
     enable = true;
     overrideConfig = false;
     workspace = {
+      enableMiddleClickPaste = false;
       iconTheme = "WhiteSur";
       windowDecorations = { library = "org.kde.klassy"; theme = "Klassy"; };
     };
