@@ -2,7 +2,7 @@
 {
   # Let Plasma exit normally instead of killing the whole logind scope,
   # which can prevent the display manager from showing the greeter again.
-  # An explicit actions list replaces all five defaults.
+  # Plasma locks on resume. Noctalia hides lock_and_suspend when its locker is disabled.
   xdg.configFile."noctalia-plasma/noctalia/session.toml".text = ''
     [[shell.session.actions]]
     action = "lock"
@@ -14,7 +14,7 @@
     command = "${pkgs.systemd}/bin/busctl --user call org.kde.Shutdown /Shutdown org.kde.Shutdown logout"
 
     [[shell.session.actions]]
-    action = "lock_and_suspend"
+    action = "suspend"
     shortcut = "3"
 
     [[shell.session.actions]]
